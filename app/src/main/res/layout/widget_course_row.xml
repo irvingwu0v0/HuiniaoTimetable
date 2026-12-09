@@ -1,27 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 单节课程行：左侧状态色条 + 课程名 / 时间·教室。 -->
+<!-- 单节课程行：COUI Timer 图标 + 课程名 + 时间/教室（COUI Location 图标）。 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_row"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingTop="5dp"
-    android:paddingBottom="5dp">
+    android:paddingStart="6dp"
+    android:paddingEnd="6dp"
+    android:paddingTop="6dp"
+    android:paddingBottom="6dp">
 
     <ImageView
-        android:id="@+id/widget_row_bar"
-        android:layout_width="3dp"
-        android:layout_height="26dp"
-        android:layout_marginEnd="10dp"
-        android:background="@color/widget_muted"
+        android:id="@+id/widget_row_icon"
+        android:layout_width="24dp"
+        android:layout_height="24dp"
         android:contentDescription="@null"
-        android:scaleType="fitXY" />
+        android:src="@drawable/widget_ic_timer"
+        android:tint="@color/widget_muted" />
 
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
+        android:layout_marginStart="10dp"
         android:orientation="vertical">
 
         <TextView
@@ -34,14 +36,50 @@
             android:textSize="14sp"
             android:textStyle="bold" />
 
-        <TextView
-            android:id="@+id/widget_row_sub"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="1dp"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:textColor="@color/widget_muted"
-            android:textSize="11sp" />
+            android:layout_marginTop="2dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:id="@+id/widget_row_time_icon"
+                android:layout_width="12dp"
+                android:layout_height="12dp"
+                android:contentDescription="@null"
+                android:src="@drawable/widget_ic_timer"
+                android:tint="@color/widget_muted" />
+
+            <TextView
+                android:id="@+id/widget_row_time"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/widget_muted"
+                android:textSize="11sp" />
+
+            <ImageView
+                android:id="@+id/widget_row_room_icon"
+                android:layout_width="12dp"
+                android:layout_height="12dp"
+                android:layout_marginStart="10dp"
+                android:contentDescription="@null"
+                android:src="@drawable/widget_ic_location"
+                android:tint="@color/widget_muted" />
+
+            <TextView
+                android:id="@+id/widget_row_room"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/widget_muted"
+                android:textSize="11sp" />
+        </LinearLayout>
     </LinearLayout>
 </LinearLayout>

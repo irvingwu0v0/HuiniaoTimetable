@@ -82,6 +82,9 @@ data class UiPrefs(
     val hideLastTwo: Boolean = false,
     val defaultView: BoardView = BoardView.Week,
     val editScope: EditScope = EditScope.ThisWeek,
+    val materialBlur: Boolean = true,
+    val squircle: Boolean = true,
+    val scrollHaptic: Boolean = true,
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("themeMode", themeMode.name)
@@ -98,6 +101,9 @@ data class UiPrefs(
         put("hideLastTwo", hideLastTwo)
         put("defaultView", defaultView.name)
         put("editScope", editScope.name)
+        put("materialBlur", materialBlur)
+        put("squircle", squircle)
+        put("scrollHaptic", scrollHaptic)
     }
 
     companion object {
@@ -123,6 +129,9 @@ data class UiPrefs(
                 hideLastTwo = o.optBoolean("hideLastTwo", fallback.hideLastTwo),
                 defaultView = enum("defaultView", BoardView.entries.toTypedArray(), fallback.defaultView),
                 editScope = enum("editScope", EditScope.entries.toTypedArray(), fallback.editScope),
+                materialBlur = o.optBoolean("materialBlur", fallback.materialBlur),
+                squircle = o.optBoolean("squircle", fallback.squircle),
+                scrollHaptic = o.optBoolean("scrollHaptic", fallback.scrollHaptic),
             )
         }
     }

@@ -1,139 +1,139 @@
 package com.irvingwu.huiniaotable.ui.icons
 
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Add
-import top.yukonga.miuix.kmp.icon.extended.Alarm
-import top.yukonga.miuix.kmp.icon.extended.Back
-import top.yukonga.miuix.kmp.icon.extended.BankCards
-import top.yukonga.miuix.kmp.icon.extended.Blocklist
-import top.yukonga.miuix.kmp.icon.extended.ChevronForward
-import top.yukonga.miuix.kmp.icon.extended.Clear
-import top.yukonga.miuix.kmp.icon.extended.Close
-import top.yukonga.miuix.kmp.icon.extended.Community
-import top.yukonga.miuix.kmp.icon.extended.Contacts
-import top.yukonga.miuix.kmp.icon.extended.ContactsCircle
-import top.yukonga.miuix.kmp.icon.extended.Copy
-import top.yukonga.miuix.kmp.icon.extended.Delete
-import top.yukonga.miuix.kmp.icon.extended.Download
-import top.yukonga.miuix.kmp.icon.extended.Edit
-import top.yukonga.miuix.kmp.icon.extended.ExpandMore
-import top.yukonga.miuix.kmp.icon.extended.Forward
-import top.yukonga.miuix.kmp.icon.extended.GridView
-import top.yukonga.miuix.kmp.icon.extended.Help
-import top.yukonga.miuix.kmp.icon.extended.Hide
-import top.yukonga.miuix.kmp.icon.extended.Info
-import top.yukonga.miuix.kmp.icon.extended.Layers
-import top.yukonga.miuix.kmp.icon.extended.ListView
-import top.yukonga.miuix.kmp.icon.extended.Location
-import top.yukonga.miuix.kmp.icon.extended.Lock
-import top.yukonga.miuix.kmp.icon.extended.Months
-import top.yukonga.miuix.kmp.icon.extended.Notes
-import top.yukonga.miuix.kmp.icon.extended.Ok
-import top.yukonga.miuix.kmp.icon.extended.Paste
-import top.yukonga.miuix.kmp.icon.extended.Promotions
-import top.yukonga.miuix.kmp.icon.extended.Recent
-import top.yukonga.miuix.kmp.icon.extended.Refresh
-import top.yukonga.miuix.kmp.icon.extended.Reset
-import top.yukonga.miuix.kmp.icon.extended.Settings
-import top.yukonga.miuix.kmp.icon.extended.Show
-import top.yukonga.miuix.kmp.icon.extended.Tasks
-import top.yukonga.miuix.kmp.icon.extended.Theme
-import top.yukonga.miuix.kmp.icon.extended.Timer
-import top.yukonga.miuix.kmp.icon.extended.Translate
-import top.yukonga.miuix.kmp.icon.extended.Unlock
-import top.yukonga.miuix.kmp.icon.extended.UploadCloud
-import top.yukonga.miuix.kmp.icon.extended.WorldClock
-import top.yukonga.miuix.kmp.icon.extended.ChevronBackward
-import top.yukonga.miuix.kmp.icon.extended.Remove
-import top.yukonga.miuix.kmp.icon.extended.Create
-import top.yukonga.miuix.kmp.icon.extended.MoveFile
-import top.yukonga.miuix.kmp.icon.extended.Tune
-import top.yukonga.miuix.kmp.icon.extended.Weeks
-import top.yukonga.miuix.kmp.icon.extended.SelectAll
-import top.yukonga.miuix.kmp.icon.extended.Rename
-import top.yukonga.miuix.kmp.icon.extended.Import
-import top.yukonga.miuix.kmp.icon.extended.Backup
-import top.yukonga.miuix.kmp.icon.extended.Search
-import top.yukonga.miuix.kmp.icon.extended.More
-import top.yukonga.miuix.kmp.icon.extended.Redo
-import top.yukonga.miuix.kmp.icon.extended.Undo
+import io.github.suqi8.coui.kmp.icon.COUIIcons
+import io.github.suqi8.coui.kmp.icon.extended.Add
+import io.github.suqi8.coui.kmp.icon.extended.Alarm
+import io.github.suqi8.coui.kmp.icon.extended.Back
+import io.github.suqi8.coui.kmp.icon.extended.BankCards
+import io.github.suqi8.coui.kmp.icon.extended.Blocklist
+import io.github.suqi8.coui.kmp.icon.extended.ChevronForward
+import io.github.suqi8.coui.kmp.icon.extended.Clear
+import io.github.suqi8.coui.kmp.icon.extended.Close
+import io.github.suqi8.coui.kmp.icon.extended.Community
+import io.github.suqi8.coui.kmp.icon.extended.Contacts
+import io.github.suqi8.coui.kmp.icon.extended.ContactsCircle
+import io.github.suqi8.coui.kmp.icon.extended.Copy
+import io.github.suqi8.coui.kmp.icon.extended.Delete
+import io.github.suqi8.coui.kmp.icon.extended.Download
+import io.github.suqi8.coui.kmp.icon.extended.Edit
+import io.github.suqi8.coui.kmp.icon.extended.ExpandMore
+import io.github.suqi8.coui.kmp.icon.extended.Forward
+import io.github.suqi8.coui.kmp.icon.extended.GridView
+import io.github.suqi8.coui.kmp.icon.extended.Help
+import io.github.suqi8.coui.kmp.icon.extended.Hide
+import io.github.suqi8.coui.kmp.icon.extended.Info
+import io.github.suqi8.coui.kmp.icon.extended.Layers
+import io.github.suqi8.coui.kmp.icon.extended.ListView
+import io.github.suqi8.coui.kmp.icon.extended.Location
+import io.github.suqi8.coui.kmp.icon.extended.Lock
+import io.github.suqi8.coui.kmp.icon.extended.Months
+import io.github.suqi8.coui.kmp.icon.extended.Notes
+import io.github.suqi8.coui.kmp.icon.extended.Ok
+import io.github.suqi8.coui.kmp.icon.extended.Paste
+import io.github.suqi8.coui.kmp.icon.extended.Promotions
+import io.github.suqi8.coui.kmp.icon.extended.Recent
+import io.github.suqi8.coui.kmp.icon.extended.Refresh
+import io.github.suqi8.coui.kmp.icon.extended.Reset
+import io.github.suqi8.coui.kmp.icon.extended.Settings
+import io.github.suqi8.coui.kmp.icon.extended.Show
+import io.github.suqi8.coui.kmp.icon.extended.Tasks
+import io.github.suqi8.coui.kmp.icon.extended.Theme
+import io.github.suqi8.coui.kmp.icon.extended.Timer
+import io.github.suqi8.coui.kmp.icon.extended.Translate
+import io.github.suqi8.coui.kmp.icon.extended.Unlock
+import io.github.suqi8.coui.kmp.icon.extended.UploadCloud
+import io.github.suqi8.coui.kmp.icon.extended.WorldClock
+import io.github.suqi8.coui.kmp.icon.extended.ChevronBackward
+import io.github.suqi8.coui.kmp.icon.extended.Remove
+import io.github.suqi8.coui.kmp.icon.extended.Create
+import io.github.suqi8.coui.kmp.icon.extended.MoveFile
+import io.github.suqi8.coui.kmp.icon.extended.Tune
+import io.github.suqi8.coui.kmp.icon.extended.Weeks
+import io.github.suqi8.coui.kmp.icon.extended.SelectAll
+import io.github.suqi8.coui.kmp.icon.extended.Rename
+import io.github.suqi8.coui.kmp.icon.extended.Import
+import io.github.suqi8.coui.kmp.icon.extended.Backup
+import io.github.suqi8.coui.kmp.icon.extended.Search
+import io.github.suqi8.coui.kmp.icon.extended.More
+import io.github.suqi8.coui.kmp.icon.extended.Redo
+import io.github.suqi8.coui.kmp.icon.extended.Undo
 
-/** 全应用图标统一走 HyperOS 风格的 Miuix 图标库。 */
+/** 全应用图标统一走 ColorOS 17 风格的 COUI 图标库。 */
 object AppIcons {
-    val Schedule = MiuixIcons.Regular.Timer
-    val Person = MiuixIcons.Regular.Contacts
-    val Sync = MiuixIcons.Regular.Refresh
-    val EditCalendar = MiuixIcons.Regular.Edit
-    val DateRange = MiuixIcons.Regular.Months
-    val LocationOn = MiuixIcons.Regular.Location
-    val HolidayVillage = MiuixIcons.Regular.Community
-    val WbSunny = MiuixIcons.Regular.Theme
-    val RestartAlt = MiuixIcons.Regular.Reset
-    val EventRepeat = MiuixIcons.Regular.Refresh
-    val Check = MiuixIcons.Regular.Ok
-    val Apartment = MiuixIcons.Regular.BankCards
-    val Add = MiuixIcons.Regular.Add
-    val WorkHistory = MiuixIcons.Regular.Recent
-    val School = MiuixIcons.Regular.Community
-    val NotificationsActive = MiuixIcons.Regular.Alarm
-    val NotificationsOff = MiuixIcons.Regular.Blocklist
-    val Language = MiuixIcons.Regular.Translate
-    val Groups = MiuixIcons.Regular.Contacts
-    val Edit = MiuixIcons.Regular.Edit
-    val Domain = MiuixIcons.Regular.WorldClock
-    val Class = MiuixIcons.Regular.Tasks
-    val CalendarMonth = MiuixIcons.Regular.Months
-    val ArrowDropDown = MiuixIcons.Regular.ExpandMore
-    val ExpandMore = MiuixIcons.Regular.ExpandMore
-    val WarningAmber = MiuixIcons.Regular.Info
-    val ErrorOutline = MiuixIcons.Regular.Info
-    val Info = MiuixIcons.Regular.Info
-    val Visibility = MiuixIcons.Regular.Show
-    val VisibilityOff = MiuixIcons.Regular.Hide
-    val ViewWeek = MiuixIcons.Regular.GridView
-    val Today = MiuixIcons.Regular.Recent
-    val Shield = MiuixIcons.Regular.Lock
-    val Settings = MiuixIcons.Regular.Settings
-    val Security = MiuixIcons.Regular.Lock
-    val Science = MiuixIcons.Regular.Help
-    val Refresh = MiuixIcons.Regular.Refresh
-    val Public = MiuixIcons.Regular.WorldClock
-    val Place = MiuixIcons.Regular.Location
-    val Palette = MiuixIcons.Regular.Theme
-    val Nightlight = MiuixIcons.Regular.Theme
-    val MeetingRoom = MiuixIcons.Regular.Community
-    val LockReset = MiuixIcons.Regular.Unlock
-    val Lock = MiuixIcons.Regular.Lock
-    val GridOff = MiuixIcons.Regular.Blocklist
-    val FileUpload = MiuixIcons.Regular.UploadCloud
-    val FileDownload = MiuixIcons.Regular.Download
-    val Dns = MiuixIcons.Regular.Layers
-    val DeleteSweep = MiuixIcons.Regular.Clear
-    val Delete = MiuixIcons.Regular.Delete
-    val ContentPaste = MiuixIcons.Regular.Paste
-    val ContentCopy = MiuixIcons.Regular.Copy
-    val Close = MiuixIcons.Regular.Close
-    val Clear = MiuixIcons.Regular.Clear
-    val Bolt = MiuixIcons.Regular.Promotions
-    val AccountCircle = MiuixIcons.Regular.ContactsCircle
-    val List = MiuixIcons.Regular.ListView
-    val Login = MiuixIcons.Regular.Forward
-    val EventNote = MiuixIcons.Regular.Notes
-    val ArrowBack = MiuixIcons.Regular.Back
-    val KeyboardArrowRight = MiuixIcons.Regular.ChevronForward
-    val Undo = MiuixIcons.Regular.Undo
-    val Redo = MiuixIcons.Regular.Redo
-    val More = MiuixIcons.Regular.More
-    val Search = MiuixIcons.Regular.Search
-    val Backup = MiuixIcons.Regular.Backup
-    val Restore = MiuixIcons.Regular.Import
-    val Rename = MiuixIcons.Regular.Rename
-    val SelectAll = MiuixIcons.Regular.SelectAll
-    val Week = MiuixIcons.Regular.Weeks
-    val Tune = MiuixIcons.Regular.Tune
-    val Move = MiuixIcons.Regular.MoveFile
-    val Create = MiuixIcons.Regular.Create
-    val Skip = MiuixIcons.Regular.Remove
-    val Previous = MiuixIcons.Regular.ChevronBackward
-    val Next = MiuixIcons.Regular.ChevronForward
+    val Schedule = COUIIcons.Timer
+    val Person = COUIIcons.Contacts
+    val Sync = COUIIcons.Refresh
+    val EditCalendar = COUIIcons.Edit
+    val DateRange = COUIIcons.Months
+    val LocationOn = COUIIcons.Location
+    val HolidayVillage = COUIIcons.Community
+    val WbSunny = COUIIcons.Theme
+    val RestartAlt = COUIIcons.Reset
+    val EventRepeat = COUIIcons.Refresh
+    val Check = COUIIcons.Ok
+    val Apartment = COUIIcons.BankCards
+    val Add = COUIIcons.Add
+    val WorkHistory = COUIIcons.Recent
+    val School = COUIIcons.Community
+    val NotificationsActive = COUIIcons.Alarm
+    val NotificationsOff = COUIIcons.Blocklist
+    val Language = COUIIcons.Translate
+    val Groups = COUIIcons.Contacts
+    val Edit = COUIIcons.Edit
+    val Domain = COUIIcons.WorldClock
+    val Class = COUIIcons.Tasks
+    val CalendarMonth = COUIIcons.Months
+    val ArrowDropDown = COUIIcons.ExpandMore
+    val ExpandMore = COUIIcons.ExpandMore
+    val WarningAmber = COUIIcons.Info
+    val ErrorOutline = COUIIcons.Info
+    val Info = COUIIcons.Info
+    val Visibility = COUIIcons.Show
+    val VisibilityOff = COUIIcons.Hide
+    val ViewWeek = COUIIcons.GridView
+    val Today = COUIIcons.Recent
+    val Shield = COUIIcons.Lock
+    val Settings = COUIIcons.Settings
+    val Security = COUIIcons.Lock
+    val Science = COUIIcons.Help
+    val Refresh = COUIIcons.Refresh
+    val Public = COUIIcons.WorldClock
+    val Place = COUIIcons.Location
+    val Palette = COUIIcons.Theme
+    val Nightlight = COUIIcons.Theme
+    val MeetingRoom = COUIIcons.Community
+    val LockReset = COUIIcons.Unlock
+    val Lock = COUIIcons.Lock
+    val GridOff = COUIIcons.Blocklist
+    val FileUpload = COUIIcons.UploadCloud
+    val FileDownload = COUIIcons.Download
+    val Dns = COUIIcons.Layers
+    val DeleteSweep = COUIIcons.Clear
+    val Delete = COUIIcons.Delete
+    val ContentPaste = COUIIcons.Paste
+    val ContentCopy = COUIIcons.Copy
+    val Close = COUIIcons.Close
+    val Clear = COUIIcons.Clear
+    val Bolt = COUIIcons.Promotions
+    val AccountCircle = COUIIcons.ContactsCircle
+    val List = COUIIcons.ListView
+    val Login = COUIIcons.Forward
+    val EventNote = COUIIcons.Notes
+    val ArrowBack = COUIIcons.Back
+    val KeyboardArrowRight = COUIIcons.ChevronForward
+    val Undo = COUIIcons.Undo
+    val Redo = COUIIcons.Redo
+    val More = COUIIcons.More
+    val Search = COUIIcons.Search
+    val Backup = COUIIcons.Backup
+    val Restore = COUIIcons.Import
+    val Rename = COUIIcons.Rename
+    val SelectAll = COUIIcons.SelectAll
+    val Week = COUIIcons.Weeks
+    val Tune = COUIIcons.Tune
+    val Move = COUIIcons.MoveFile
+    val Create = COUIIcons.Create
+    val Skip = COUIIcons.Remove
+    val Previous = COUIIcons.ChevronBackward
+    val Next = COUIIcons.ChevronForward
 }

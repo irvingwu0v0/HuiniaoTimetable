@@ -1,6 +1,8 @@
 package com.irvingwu.huiniaotable.ui
 
 import android.Manifest
+import android.os.SystemClock
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
@@ -14,6 +16,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,8 +28,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.irvingwu.huiniaotable.data.AppState
 import com.irvingwu.huiniaotable.data.CalendarSyncManager
@@ -37,6 +40,10 @@ import com.irvingwu.huiniaotable.data.Phase
 import com.irvingwu.huiniaotable.data.TimetableRepository
 import com.irvingwu.huiniaotable.notify.ClassNotifier
 import com.irvingwu.huiniaotable.t
+import com.irvingwu.huiniaotable.ui.components.LocalPageBottomPadding
+import com.irvingwu.huiniaotable.ui.components.LocalPageBackdrop
+import com.irvingwu.huiniaotable.ui.components.rememberBottomMaterialBackdrop
+import com.irvingwu.huiniaotable.ui.components.rememberPageBackdrop
 import com.irvingwu.huiniaotable.ui.icons.AppIcons
 import com.irvingwu.huiniaotable.ui.theme.HuiniaoTimetableTheme
 import com.irvingwu.huiniaotable.ui.timetable.ConfirmDialog
@@ -46,16 +53,18 @@ import com.irvingwu.huiniaotable.widget.TimetableWidgetProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.anim.SinOutEasing
-import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
-import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
-import top.yukonga.miuix.kmp.basic.NavigationBar
-import top.yukonga.miuix.kmp.basic.NavigationBarItem
-import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.SnackbarHost
-import top.yukonga.miuix.kmp.basic.SnackbarHostState
-import top.yukonga.miuix.kmp.basic.SnackbarResult
-import top.yukonga.miuix.kmp.basic.TopAppBar
+import io.github.suqi8.coui.kmp.anim.SinOutEasing
+import io.github.suqi8.coui.kmp.anim.couiSpring
+import io.github.suqi8.coui.kmp.basic.CircularProgressIndicator
+import io.github.suqi8.coui.kmp.basic.FloatingNavigationBar
+import io.github.suqi8.coui.kmp.basic.FloatingNavigationBarItem
+import io.github.suqi8.coui.kmp.basic.Scaffold
+import io.github.suqi8.coui.kmp.basic.SnackbarHost
+import io.github.suqi8.coui.kmp.basic.SnackbarHostState
+import io.github.suqi8.coui.kmp.basic.SnackbarResult
+import io.github.suqi8.coui.kmp.blur.layerBackdrop
+import io.github.suqi8.coui.kmp.effect.LocalMaterialBackdrop
+import io.github.suqi8.coui.kmp.theme.COUITheme
 import java.time.LocalDate
 
 private enum class SubScreen { None, Debug, ClassTimes, Holidays, Import, Appearance, Timetables }
@@ -116,6 +125,17 @@ private fun MainScreen(state: AppState, snackbarHostState: SnackbarHostState) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     fun snack(text: String) = coroutineScope.launch { snackbarHostState.showSnackbar(text) }
+    var lastBackAt by remember { mutableStateOf(0L) }
+    // 主页面下误触系统返回 / 边缘手势时先提示，再按一次才退出，避免“滑一下就闪退”的错觉。
+    BackHandler(enabled = currentSubScreen == SubScreen.None) {
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastBackAt <= 2000L) {
+            (context as? android.app.Activity)?.finish()
+        } else {
+            lastBackAt = now
+            snack(t("再按一次返回键退出", "Press back again to exit"))
+        }
+    }
 
     suspend fun syncCalendar() {
         snackbarHostState.showSnackbar(t("正在将全学期课程写入系统日历日程…", "Adding this semester's classes to the system calendar…"))
@@ -195,13 +215,18 @@ private fun MainScreen(state: AppState, snackbarHostState: SnackbarHostState) {
     }
 
     val pageState = rememberSaveableStateHolder()
-    AnimatedContent(
+    val rootBackdrop = rememberPageBackdrop()
+    Box(
+        Modifier.fillMaxSize()
+            .then(if (rootBackdrop != null) Modifier.layerBackdrop(rootBackdrop) else Modifier),
+    ) {
+        AnimatedContent(
         targetState = currentSubScreen,
         modifier = Modifier.fillMaxSize(),
         transitionSpec = {
             val direction = if (targetState == SubScreen.None) -1 else 1
-            (slideInHorizontally(tween(300, easing = SinOutEasing)) { direction * it / 3 } + fadeIn(tween(220))) togetherWith
-                (slideOutHorizontally(tween(250, easing = SinOutEasing)) { -direction * it / 5 } + fadeOut(tween(180)))
+            (slideInHorizontally(couiSpring(0.36f, 0.08f)) { direction * it / 3 } + fadeIn(tween(220, easing = SinOutEasing))) togetherWith
+                (slideOutHorizontally(couiSpring(0.3f)) { -direction * it / 5 } + fadeOut(tween(160, easing = SinOutEasing)))
         },
         label = "PageTransition",
     ) { page ->
@@ -238,28 +263,49 @@ private fun MainScreen(state: AppState, snackbarHostState: SnackbarHostState) {
             SubScreen.Appearance -> AppearanceScreen(state.ui, onChange = TimetableRepository::updateUi, onReset = TimetableRepository::resetUi, onBack = back)
             SubScreen.Timetables -> TimetablesScreen(state, onBack = back)
             SubScreen.None -> pageState.SaveableStateProvider("main") {
-                val scrollBehavior = androidx.compose.runtime.key(tab) { MiuixScrollBehavior() }
+                val backdrop = rememberPageBackdrop()
+                val bottomBlur = rememberBottomMaterialBackdrop(backdrop)
                 Scaffold(
+                    modifier = Modifier.fillMaxSize(),
+                    containerColor = COUITheme.colorScheme.backgroundWithCard,
                     snackbarHost = { SnackbarHost(snackbarHostState) },
-                    topBar = { if (tab != MainTab.Schedule) TopAppBar(title = tab.label, scrollBehavior = scrollBehavior) },
                     bottomBar = {
-                        NavigationBar {
-                            MainTab.entries.forEach { entry ->
-                                NavigationBarItem(selected = tab == entry, onClick = { tab = entry }, icon = entry.icon, label = entry.label)
+                        CompositionLocalProvider(LocalMaterialBackdrop provides bottomBlur) {
+                            FloatingNavigationBar(
+                                modifier = Modifier.padding(bottom = 6.dp),
+                                materialEffect = backdrop != null,
+                            ) {
+                                MainTab.entries.forEach { entry ->
+                                    FloatingNavigationBarItem(
+                                        selected = tab == entry,
+                                        onClick = { tab = entry },
+                                        icon = entry.icon,
+                                        label = entry.label,
+                                    )
+                                }
                             }
                         }
                     },
                 ) { innerPadding ->
                     Box(
-                        Modifier.fillMaxSize().padding(innerPadding)
-                            .then(if (tab == MainTab.Schedule) Modifier else Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)),
+                        Modifier.fillMaxSize()
+                            .then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier),
                     ) {
-                        AnimatedContent(
-                            targetState = tab,
-                            transitionSpec = { fadeIn(tween(180, easing = SinOutEasing)) togetherWith fadeOut(tween(120)) },
-                            label = "MainTabTransition",
-                        ) { currentTab ->
-                            when (currentTab) {
+                        CompositionLocalProvider(
+                            LocalPageBottomPadding provides innerPadding.calculateBottomPadding(),
+                        ) {
+                            AnimatedContent(
+                                targetState = tab,
+                                transitionSpec = {
+                                    val dir = if (targetState.ordinal > initialState.ordinal) 1 else -1
+                                    (slideInHorizontally(couiSpring(0.34f)) { dir * it / 5 } +
+                                        fadeIn(tween(220, easing = SinOutEasing))) togetherWith
+                                        (slideOutHorizontally(couiSpring(0.3f)) { -dir * it / 8 } +
+                                            fadeOut(tween(140, easing = SinOutEasing)))
+                                },
+                                label = "MainTabTransition",
+                            ) { currentTab ->
+                                when (currentTab) {
                                 MainTab.Schedule -> ScheduleTab(state, onImport = { currentSubScreen = SubScreen.Import },
                                     onOpenTimetables = { currentSubScreen = SubScreen.Timetables })
                                 MainTab.Courses -> CoursesContent(state = state, onRefresh = { currentSubScreen = SubScreen.Import })
@@ -290,39 +336,43 @@ private fun MainScreen(state: AppState, snackbarHostState: SnackbarHostState) {
                                     onOpenHolidays = { currentSubScreen = SubScreen.Holidays },
                                 )
                             }
+                            }
                         }
                     }
                 }
             }
         }
+        }
     }
 
-    CalendarSyncDialog(
-        show = showCalendarDialog,
-        state = state,
-        onDismissRequest = { showCalendarDialog = false },
-        onConfirmSync = executeCalendarSync,
-        onClearSync = executeCalendarClear,
-        onNavigateToSetTermStart = { pickTermStart = true },
-    )
-    if (pickTermStart) PickDateDialog(
-        title = t("开学日期", "Term start"), current = state.termStart,
-        onConfirm = { TimetableRepository.setTermStart(it); pickTermStart = false },
-        onDismiss = { pickTermStart = false },
-    )
-    ConfirmDialog(
-        show = pendingRestore != null,
-        title = t("从备份恢复？", "Restore from backup?"),
-        message = t("备份中有 ${pendingRestore?.second} 张课表，将替换本机现有的全部课表和外观设置。",
-            "The backup has ${pendingRestore?.second} timetable(s). It will replace all timetables and appearance settings on this device."),
-        confirm = t("恢复", "Restore"),
-        onConfirm = {
-            val text = pendingRestore?.first
-            pendingRestore = null
-            if (text != null) runCatching { TimetableRepository.restoreBackup(text) }.onFailure { snack(it.message ?: t("恢复失败", "Restore failed")) }
-        },
-        onDismiss = { pendingRestore = null },
-    )
+    CompositionLocalProvider(LocalPageBackdrop provides rootBackdrop) {
+        CalendarSyncDialog(
+            show = showCalendarDialog,
+            state = state,
+            onDismissRequest = { showCalendarDialog = false },
+            onConfirmSync = executeCalendarSync,
+            onClearSync = executeCalendarClear,
+            onNavigateToSetTermStart = { pickTermStart = true },
+        )
+        if (pickTermStart) PickDateDialog(
+            title = t("开学日期", "Term start"), current = state.termStart,
+            onConfirm = { TimetableRepository.setTermStart(it); pickTermStart = false },
+            onDismiss = { pickTermStart = false },
+        )
+        ConfirmDialog(
+            show = pendingRestore != null,
+            title = t("从备份恢复？", "Restore from backup?"),
+            message = t("备份中有 ${pendingRestore?.second} 张课表，将替换本机现有的全部课表和外观设置。",
+                "The backup has ${pendingRestore?.second} timetable(s). It will replace all timetables and appearance settings on this device."),
+            confirm = t("恢复", "Restore"),
+            onConfirm = {
+                val text = pendingRestore?.first
+                pendingRestore = null
+                if (text != null) runCatching { TimetableRepository.restoreBackup(text) }.onFailure { snack(it.message ?: t("恢复失败", "Restore failed")) }
+            },
+            onDismiss = { pendingRestore = null },
+        )
+    }
 }
 
 private const val MAX_BACKUP = 4 * 1024 * 1024

@@ -23,12 +23,16 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.withKeyDown
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.test.core.app.ApplicationProvider
 import com.irvingwu.huiniaotable.data.BoardView
 import com.irvingwu.huiniaotable.data.Course
+import com.irvingwu.huiniaotable.data.ImportMode
+import com.irvingwu.huiniaotable.data.KbParser
 import com.irvingwu.huiniaotable.data.Library
 import com.irvingwu.huiniaotable.data.LibraryCodec
 import com.irvingwu.huiniaotable.data.OccurrenceKey
@@ -53,6 +57,7 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import java.time.DayOfWeek
 import java.time.LocalDate
+import kotlinx.coroutines.runBlocking
 
 /**
  * 课表页的端到端交互测试（Robolectric 渲染真实 Compose 界面）：拖动调课、点空格建课、多选、撤销快捷键。
@@ -79,7 +84,7 @@ class ScheduleUiTest {
         Course("物理实验", room = "实验楼 305", dayOfWeek = 3, startSlot = 4, endSlot = 5, weeks = (1..16).toList()),
     )
 
-    private fun seed(ui: UiPrefs = UiPrefs(dynamicColor = false)) {
+    private fun seed(ui: UiPrefs = UiPrefs(dynamicColor = false, materialBlur = false)) {
         TimetableRepository.init(ApplicationProvider.getApplicationContext<Context>())
         val table = Timetable("ui", "2026 秋季学期", Schedule(courses = courses, lastTeachingWeek = 16).withCourseIds(), monday)
         TimetableRepository.restoreBackup(LibraryCodec.encode(Library(listOf(table), table.id), ui.toJson()))
@@ -90,8 +95,10 @@ class ScheduleUiTest {
     private fun showSchedule() = compose.setContent {
         val state by TimetableRepository.state.collectAsStateWithLifecycle()
         HuiniaoTimetableTheme(state.ui) {
-            androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.background(top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme.background)) {
-                ScheduleTab(state, onImport = {}, onOpenTimetables = {})
+            androidx.compose.runtime.CompositionLocalProvider(io.github.suqi8.coui.kmp.squircle.LocalSquircleEnabled provides false) {
+                androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.background(io.github.suqi8.coui.kmp.theme.COUITheme.colorScheme.backgroundWithCard)) {
+                    ScheduleTab(state, onImport = {}, onOpenTimetables = {})
+                }
             }
         }
     }
@@ -160,7 +167,7 @@ class ScheduleUiTest {
         val size = grid.fetchSemanticsNode().size
         val density = compose.density.density
         val colWidth = (size.width - 40 * density) / 5
-        val rowHeight = 64 * density
+        val rowHeight = size.height.toFloat() / state.timetable!!.periodCount
         val target = Offset(40 * density + colWidth * 4.5f, rowHeight * 7.5f) // 周五第 8 节
         grid.performTouchInput { click(target) }
         compose.waitForIdle()
@@ -174,6 +181,30 @@ class ScheduleUiTest {
         val added = state.timetable!!.courses.single { it.name == "自习" }
         assertEquals(Triple(5, 8, 9), Triple(added.dayOfWeek, added.startSlot, added.endSlot))
         assertTrue(added.manual)
+    }
+
+    @Test
+    fun `左右滑动切换周次`() {
+        showSchedule()
+        val grid = compose.onNodeWithTag("week_grid")
+        grid.performTouchInput { swipeLeft() }
+        compose.waitForIdle()
+        assertEquals(week + 1, state.selectedWeek)
+        grid.performTouchInput { swipeRight() }
+        compose.waitForIdle()
+        assertEquals(week, state.selectedWeek)
+    }
+
+    @Test
+    fun `导入强智整学期课表后可以正常打开`() {
+        val html = checkNotNull(javaClass.classLoader?.getResourceAsStream("qz_full_term.html"))
+            .use { it.readBytes().toString(Charsets.UTF_8) }
+        val parsed = KbParser.parse(html)
+        runBlocking { TimetableRepository.saveImport(parsed, "", ImportMode.NewTimetable) }
+        showSchedule()
+        compose.waitForIdle()
+        compose.onNodeWithTag("week_grid").assertExists()
+        shot("imported-week")
     }
 
     @Test
@@ -192,7 +223,7 @@ class ScheduleUiTest {
 
     @Test
     fun `深色主题 描边卡片 日视图截图`() {
-        seed(UiPrefs(themeMode = ThemeMode.Dark, dynamicColor = false, accent = 0xFF6750A4))
+        seed(UiPrefs(themeMode = ThemeMode.Dark, dynamicColor = false, accent = 0xFF6750A4, materialBlur = false))
         showSchedule()
         shot("week-dark")
         TimetableRepository.updateUi { it.copy(themeMode = ThemeMode.Light, cardStyle = com.irvingwu.huiniaotable.data.CardStyle.Tinted, showTeacher = true) }
@@ -209,7 +240,11 @@ class ScheduleUiTest {
     fun `外观页截图`() {
         compose.setContent {
             val s by TimetableRepository.state.collectAsStateWithLifecycle()
-            HuiniaoTimetableTheme(s.ui) { AppearanceScreen(s.ui, TimetableRepository::updateUi, TimetableRepository::resetUi, onBack = {}) }
+            HuiniaoTimetableTheme(s.ui) {
+                androidx.compose.runtime.CompositionLocalProvider(io.github.suqi8.coui.kmp.squircle.LocalSquircleEnabled provides false) {
+                    AppearanceScreen(s.ui, TimetableRepository::updateUi, TimetableRepository::resetUi, onBack = {})
+                }
+            }
         }
         shot("appearance")
     }

@@ -1,17 +1,11 @@
 package com.irvingwu.huiniaotable.ui
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.irvingwu.huiniaotable.data.AppState
 import com.irvingwu.huiniaotable.t
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowDialog
+import com.irvingwu.huiniaotable.ui.components.HuiniaoDialog
+import io.github.suqi8.coui.kmp.layout.DialogButtonBar
+import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
 
 @Composable
 fun CalendarSyncDialog(
@@ -23,7 +17,7 @@ fun CalendarSyncDialog(
     onNavigateToSetTermStart: () -> Unit,
 ) {
     val hasClasses = !state.schedule?.courses.isNullOrEmpty()
-    WindowDialog(
+    HuiniaoDialog(
         show = show,
         title = t("同步到系统日历", "Sync to calendar"),
         summary = when {
@@ -33,20 +27,26 @@ fun CalendarSyncDialog(
         },
         onDismissRequest = onDismissRequest,
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (state.needsTermStart || hasClasses) TextButton(
-                text = if (state.needsTermStart) t("设置开学日期", "Set term start") else t("同步课程", "Sync classes"),
-                colors = ButtonDefaults.textButtonColorsPrimary(),
-                onClick = { onDismissRequest(); if (state.needsTermStart) onNavigateToSetTermStart() else onConfirmSync() },
-                modifier = Modifier.fillMaxWidth(),
-            )
-            if (hasClasses && !state.needsTermStart) TextButton(
-                text = t("清除已导入的日程", "Clear imported events"),
-                colors = ButtonDefaults.textButtonColors(textColor = MiuixTheme.colorScheme.error),
-                onClick = { onDismissRequest(); onClearSync() },
-                modifier = Modifier.fillMaxWidth(),
-            )
-            TextButton(text = t("取消", "Cancel"), onClick = onDismissRequest, modifier = Modifier.fillMaxWidth())
-        }
+        DialogButtonBar(
+            negative = DialogButtonBarAction(text = t("取消", "Cancel"), onClick = onDismissRequest),
+            positive = when {
+                state.needsTermStart -> DialogButtonBarAction(
+                    text = t("设置开学日期", "Set term start"),
+                    recommended = true,
+                    onClick = { onDismissRequest(); onNavigateToSetTermStart() },
+                )
+                hasClasses -> DialogButtonBarAction(
+                    text = t("同步课程", "Sync classes"),
+                    recommended = true,
+                    onClick = { onDismissRequest(); onConfirmSync() },
+                )
+                else -> null
+            },
+            neutral = if (hasClasses && !state.needsTermStart) {
+                DialogButtonBarAction(text = t("清除已导入的日程", "Clear imported events"), onClick = { onDismissRequest(); onClearSync() })
+            } else {
+                null
+            },
+        )
     }
 }

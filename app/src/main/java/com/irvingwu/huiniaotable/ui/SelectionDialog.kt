@@ -2,35 +2,27 @@ package com.irvingwu.huiniaotable.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
-import com.irvingwu.huiniaotable.ui.compat.AlertDialog
-import com.irvingwu.huiniaotable.ui.compat.Icon
-import com.irvingwu.huiniaotable.ui.compat.AppTheme
-import com.irvingwu.huiniaotable.ui.compat.RadioButton
-import com.irvingwu.huiniaotable.ui.compat.Text
-import com.irvingwu.huiniaotable.ui.compat.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.irvingwu.huiniaotable.t
+import com.irvingwu.huiniaotable.ui.components.HuiniaoDialog
+import io.github.suqi8.coui.kmp.basic.Text
+import io.github.suqi8.coui.kmp.layout.DialogButtonBar
+import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
+import io.github.suqi8.coui.kmp.preference.RadioButtonPreference
+import io.github.suqi8.coui.kmp.theme.COUITheme
 
 /**
- * 单选确认对话框。
- *
- * 在 Android 原生系统设置与 Google 官方移动应用中，移动端选项型偏好一律采用带单选按钮的
- * 居中 Dialog（Single-Choice Dialog），遵循手指点按热区与视觉焦点的官方标准规范，
- * 彻底替换掉桌面端样式的悬浮小下拉菜单（DropdownMenu）。
+ * 单选确认对话框（COUI 17 OverlayDialog + 模糊材质）。
  */
 @Composable
 fun <T> SingleChoiceDialog(
@@ -44,84 +36,19 @@ fun <T> SingleChoiceDialog(
     onDismissRequest: () -> Unit,
     dismissButtonText: String = t("取消", "Cancel"),
 ) {
-    AlertDialog(
-        onDismissRequest = onDismissRequest,
-        icon = icon?.let {
-            {
-                Icon(
-                    imageVector = it,
-                    contentDescription = null,
-                    tint = AppTheme.colorScheme.primary,
-                    modifier = Modifier.size(24.dp),
-                )
-            }
-        },
-        title = {
-            Text(
-                text = title,
-                style = AppTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
+    ChoiceDialogShell(title = title, icon = icon, dismissButtonText = dismissButtonText, onDismissRequest = onDismissRequest) {
+        items.forEach { item ->
+            ChoiceRow(
+                selected = item == selectedItem,
+                title = itemTitle(item),
+                subtitle = itemSubtitle?.invoke(item),
+                onClick = {
+                    onItemSelected(item)
+                    onDismissRequest()
+                },
             )
-        },
-        text = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                items.forEach { item ->
-                    val isSelected = (item == selectedItem)
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(AppTheme.shapes.small)
-                            .selectable(
-                                selected = isSelected,
-                                onClick = {
-                                    onItemSelected(item)
-                                    onDismissRequest()
-                                },
-                                role = Role.RadioButton,
-                            )
-                            .padding(vertical = 10.dp, horizontal = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        RadioButton(
-                            selected = isSelected,
-                            onClick = null,
-                        )
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = itemTitle(item),
-                                style = AppTheme.typography.bodyLarge,
-                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                                color = if (isSelected) {
-                                    AppTheme.colorScheme.primary
-                                } else {
-                                    AppTheme.colorScheme.onSurface
-                                },
-                            )
-                            itemSubtitle?.invoke(item)?.let { sub ->
-                                Text(
-                                    text = sub,
-                                    style = AppTheme.typography.bodySmall,
-                                    color = AppTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {},
-        dismissButton = {
-            TextButton(onClick = onDismissRequest) {
-                Text(dismissButtonText)
-            }
-        },
-    )
+        }
+    }
 }
 
 /**
@@ -138,85 +65,71 @@ fun <T> GroupedSingleChoiceDialog(
     onDismissRequest: () -> Unit,
     dismissButtonText: String = t("取消", "Cancel"),
 ) {
-    AlertDialog(
-        onDismissRequest = onDismissRequest,
-        icon = icon?.let {
-            {
-                Icon(
-                    imageVector = it,
-                    contentDescription = null,
-                    tint = AppTheme.colorScheme.primary,
-                    modifier = Modifier.size(24.dp),
+    ChoiceDialogShell(title = title, icon = icon, dismissButtonText = dismissButtonText, onDismissRequest = onDismissRequest) {
+        groupedItems.forEach { (groupTitle, items) ->
+            if (groupTitle.isNotBlank()) {
+                Text(
+                    text = groupTitle,
+                    style = COUITheme.textStyles.buttonM,
+                    fontWeight = FontWeight.SemiBold,
+                    color = COUITheme.colorScheme.primary,
+                    modifier = Modifier.padding(start = 16.dp, top = 10.dp, bottom = 4.dp),
                 )
             }
-        },
-        title = {
-            Text(
-                text = title,
-                style = AppTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
-            )
-        },
-        text = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                groupedItems.forEach { (groupTitle, items) ->
-                    if (groupTitle.isNotBlank()) {
-                        Text(
-                            text = groupTitle,
-                            style = AppTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            color = AppTheme.colorScheme.primary,
-                            modifier = Modifier.padding(start = 8.dp, top = 10.dp, bottom = 4.dp),
-                        )
-                    }
-                    items.forEach { item ->
-                        val isSelected = (item == selectedItem)
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(AppTheme.shapes.small)
-                                .selectable(
-                                    selected = isSelected,
-                                    onClick = {
-                                        onItemSelected(item)
-                                        onDismissRequest()
-                                    },
-                                    role = Role.RadioButton,
-                                )
-                                .padding(vertical = 10.dp, horizontal = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            RadioButton(
-                                selected = isSelected,
-                                onClick = null,
-                            )
-                            Text(
-                                text = itemTitle(item),
-                                style = AppTheme.typography.bodyLarge,
-                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                                color = if (isSelected) {
-                                    AppTheme.colorScheme.primary
-                                } else {
-                                    AppTheme.colorScheme.onSurface
-                                },
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                    }
-                }
+            items.forEach { item ->
+                ChoiceRow(
+                    selected = item == selectedItem,
+                    title = itemTitle(item),
+                    onClick = {
+                        onItemSelected(item)
+                        onDismissRequest()
+                    },
+                )
             }
-        },
-        confirmButton = {},
-        dismissButton = {
-            TextButton(onClick = onDismissRequest) {
-                Text(dismissButtonText)
-            }
-        },
+        }
+    }
+}
+
+@Composable
+private fun ChoiceDialogShell(
+    title: String,
+    icon: ImageVector?,
+    dismissButtonText: String,
+    onDismissRequest: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    HuiniaoDialog(
+        show = true,
+        title = title,
+        onDismissRequest = onDismissRequest,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp)
+                .heightIn(max = 420.dp)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+            content = content,
+        )
+        DialogButtonBar(
+            negative = DialogButtonBarAction(text = dismissButtonText, onClick = onDismissRequest),
+            positive = null,
+        )
+    }
+}
+
+@Composable
+private fun ChoiceRow(
+    selected: Boolean,
+    title: String,
+    subtitle: String? = null,
+    onClick: () -> Unit,
+) {
+    RadioButtonPreference(
+        title = title,
+        summary = subtitle,
+        selected = selected,
+        onClick = onClick,
     )
 }

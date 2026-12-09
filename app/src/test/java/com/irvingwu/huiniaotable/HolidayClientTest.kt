@@ -1,7 +1,6 @@
 package com.irvingwu.huiniaotable.data
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.After
 import org.junit.Before

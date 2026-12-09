@@ -1,6 +1,6 @@
 package com.irvingwu.huiniaotable.ui.theme
 
-import com.irvingwu.huiniaotable.ui.compat.AppTheme
+import io.github.suqi8.coui.kmp.theme.COUITheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
@@ -64,8 +64,8 @@ private const val HUE_COUNT = 16
 /** 依据当前主题生成课程色板；主题（动态取色结果 / 明暗）变化时自动重建。 */
 @Composable
 fun rememberCoursePalette(): CoursePalette {
-    val seed = AppTheme.colorScheme.primary
-    val isDark = AppTheme.colorScheme.surface.luminance() < 0.5f
+    val seed = COUITheme.colorScheme.primary
+    val isDark = COUITheme.colorScheme.backgroundWithCard.luminance() < 0.5f
     return remember(seed, isDark) { buildCoursePalette(seed, isDark) }
 }
 

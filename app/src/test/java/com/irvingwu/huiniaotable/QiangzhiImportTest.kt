@@ -1,12 +1,14 @@
 package com.irvingwu.huiniaotable
 
 import com.irvingwu.huiniaotable.data.KbParser
+import com.irvingwu.huiniaotable.data.ParseException
 import com.irvingwu.huiniaotable.data.Timetable
 import com.irvingwu.huiniaotable.data.TimetableEdits
 import com.irvingwu.huiniaotable.data.withCourseIds
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -22,6 +24,7 @@ class QiangzhiImportTest {
     @After fun restore() = Locale.setDefault(defaultLocale)
 
     private val html = checkNotNull(javaClass.classLoader?.getResourceAsStream("qz_full_term.html")).use { it.readBytes().toString(Charsets.UTF_8) }
+    private val dashboard = checkNotNull(javaClass.classLoader?.getResourceAsStream("qz_dashboard_only.html")).use { it.readBytes().toString(Charsets.UTF_8) }
     private val parsed by lazy { KbParser.parse(html) }
     private val courses get() = parsed.schedule.courses
     private fun named(name: String) = courses.filter { it.name == name }
@@ -40,6 +43,20 @@ class QiangzhiImportTest {
         assertEquals((10..17).toList(), embedded.weeks)
         assertEquals("A-106", os.room)
         assertEquals("A-403", embedded.room)
+    }
+
+    @Test
+    fun `我的桌面当前周卡片不会被当成整学期课表`() {
+        val error = assertThrows(ParseException::class.java) { KbParser.parse(dashboard) }
+        assertTrue(error.message.orEmpty().contains("学期理论课表"))
+    }
+
+    @Test
+    fun `同时有桌面卡片和真正课表时只导入真正的课表`() {
+        val combined = KbParser.parse(dashboard + html)
+        assertEquals(courses.map { it.name }.sorted(), combined.schedule.courses.map { it.name }.sorted())
+        assertTrue(combined.schedule.courses.none { it.name.contains("课程属性") })
+        assertTrue(combined.schedule.courses.none { it.room.orEmpty().contains("\">") })
     }
 
     @Test

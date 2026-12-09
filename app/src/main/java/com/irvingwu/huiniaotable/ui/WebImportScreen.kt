@@ -27,7 +27,6 @@ import com.irvingwu.huiniaotable.data.ImportDiff
 import com.irvingwu.huiniaotable.data.ImportMode
 import com.irvingwu.huiniaotable.data.withCourseIds
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
 import com.irvingwu.huiniaotable.data.KbParser
 import com.irvingwu.huiniaotable.data.ParseException
 import com.irvingwu.huiniaotable.data.PortalSession
@@ -36,6 +35,9 @@ import com.irvingwu.huiniaotable.data.PortalSync
 import com.irvingwu.huiniaotable.data.TimetableRepository
 import com.irvingwu.huiniaotable.data.TimetableFile
 import com.irvingwu.huiniaotable.t
+import com.irvingwu.huiniaotable.ui.components.HuiniaoDialog
+import com.irvingwu.huiniaotable.ui.components.HuiniaoPageScaffold
+import com.irvingwu.huiniaotable.ui.components.HuiniaoTopBarStyle
 import com.irvingwu.huiniaotable.ui.icons.AppIcons
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -43,10 +45,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import org.json.JSONTokener
-import top.yukonga.miuix.kmp.basic.*
-import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowDialog
+import io.github.suqi8.coui.kmp.basic.*
+import io.github.suqi8.coui.kmp.layout.DialogButtonBar
+import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
+import io.github.suqi8.coui.kmp.preference.ArrowPreference
+import io.github.suqi8.coui.kmp.preference.PreferenceCategory
+import io.github.suqi8.coui.kmp.preference.PreferenceCategoryMarginStartType
+import io.github.suqi8.coui.kmp.theme.COUITheme
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
@@ -56,6 +61,7 @@ fun WebImportScreen(state: AppState, onBack: () -> Unit, onSave: suspend (KbPars
     var address by rememberSaveable { mutableStateOf(state.jwxtBaseUrl) }
     var site by rememberSaveable { mutableStateOf<String?>(null) }
     var host by remember { mutableStateOf("") }
+    var pageUrl by rememberSaveable { mutableStateOf("") }
     var browser by remember { mutableStateOf<WebView?>(null) }
     var loading by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
@@ -89,22 +95,79 @@ fun WebImportScreen(state: AppState, onBack: () -> Unit, onSave: suspend (KbPars
         }
     }
     BackHandler { back() }
-    Scaffold(topBar = {
-        TopAppBar(title = if (site == null) t("导入课表", "Import timetable") else t("教务网页", "School portal"),
-            subtitle = if (site != null) host else "",
-            navigationIcon = { IconButton(onClick = ::back) { Icon(AppIcons.ArrowBack, t("返回", "Back")) } })
-    }) { insets ->
-        Column(Modifier.fillMaxSize().padding(insets)) {
-            error?.let { Text(it, color = MiuixTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) }
+    HuiniaoPageScaffold(
+        title = if (site == null) t("导入课表", "Import timetable") else t("教务网页", "School portal"),
+        subtitle = if (site != null) host else "",
+        onBack = ::back,
+        topBarStyle = HuiniaoTopBarStyle.Small,
+        overlayContent = {
+            preview?.let { parsed ->
+                val schedule = remember(parsed) { parsed.schedule.withCourseIds() }
+                val existing = state.timetable?.courses.orEmpty()
+                val diff = remember(parsed, existing) { ImportDiff.of(existing, schedule.courses) }
+                fun save(mode: ImportMode) {
+                    busy = true
+                    scope.launch {
+                        try { onSave(parsed, site?.let { Uri.parse(it).buildUpon().clearQuery().fragment(null).build().toString() }.orEmpty(), mode, session); onBack() }
+                        catch (cancel: CancellationException) { throw cancel }
+                        catch (failure: Exception) { error = failure.localizedMessage; preview = null }
+                        finally { busy = false }
+                    }
+                }
+                HuiniaoDialog(show = true, title = t("核对导入结果", "Review import"), onDismissRequest = { if (!busy) preview = null }) {
+                    val names = schedule.courses.map { it.name }.distinct()
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 18.dp)) {
+                        Text(t("${names.size} 门课程 · ${schedule.courses.size} 个时段 · 至第 ${schedule.lastTeachingWeek} 周",
+                            "${names.size} courses · ${schedule.courses.size} slots · through week ${schedule.lastTeachingWeek}"), fontWeight = FontWeight.Medium)
+                        if (existing.isNotEmpty()) Text(
+                            t("与当前课表相比：新增 ${diff.added} · 移除 ${diff.removed} · 不变 ${diff.kept}" + if (diff.manualKept > 0) " · 手动课程 ${diff.manualKept} 门保留" else "",
+                                "Compared with now: ${diff.added} new · ${diff.removed} removed · ${diff.kept} unchanged" + if (diff.manualKept > 0) " · ${diff.manualKept} manual kept" else ""),
+                            color = COUITheme.colorScheme.labelSecondaryVariant, modifier = Modifier.padding(top = 4.dp),
+                        )
+                        Column(Modifier.padding(vertical = 8.dp).heightIn(max = 260.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            schedule.courses.forEach { c ->
+                                Column {
+                                    Text(c.name, fontWeight = FontWeight.Medium)
+                                    Text(listOfNotNull(c.dayText, c.slotText, c.weekText, c.teacher, c.room, c.attribute).joinToString(" · "),
+                                        style = COUITheme.textStyles.bodyS, color = COUITheme.colorScheme.labelSecondaryVariant)
+                                }
+                            }
+                            if (schedule.unscheduled.isNotEmpty()) Text(t("另有 ${schedule.unscheduled.size} 门无课表课程", "${schedule.unscheduled.size} unscheduled courses"),
+                                style = COUITheme.textStyles.bodyS, color = COUITheme.colorScheme.labelSecondaryVariant)
+                        }
+                        if (existing.isNotEmpty()) Text(t("更新当前课表会保留手动添加的课程，以及未变化课程的调课记录。", "Updating keeps manually added classes and moves of unchanged classes."),
+                            style = COUITheme.textStyles.bodyS, color = COUITheme.colorScheme.labelSecondaryVariant)
+                        if (existing.isNotEmpty()) TextButton(text = t("另存为新课表（换学期）", "Save as new timetable (new term)"), enabled = !busy,
+                            onClick = { save(ImportMode.NewTimetable) }, modifier = Modifier.fillMaxWidth())
+                    }
+                    DialogButtonBar(
+                        negative = DialogButtonBarAction(text = t("取消", "Cancel"), enabled = !busy, onClick = { preview = null }),
+                        positive = DialogButtonBarAction(
+                            text = if (existing.isEmpty()) t("导入", "Import") else t("更新当前课表", "Update current"),
+                            enabled = !busy,
+                            recommended = true,
+                            onClick = { save(ImportMode.UpdateActive) },
+                        ),
+                    )
+                }
+            }
+        },
+    ) { page ->
+        Column(Modifier.fillMaxSize().padding(page.contentPadding)) {
+            error?.let { Text(it, color = COUITheme.colorScheme.error, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) }
             val target = site
             if (target == null) Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
-                SmallTitle(text = t("学校教务系统", "School portal"))
+                PreferenceCategory(
+                    title = t("学校教务系统", "School portal"),
+                    marginStartType = PreferenceCategoryMarginStartType.Small,
+                )
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         TextField(value = address, onValueChange = { address = it }, singleLine = true,
-                            modifier = Modifier.fillMaxWidth(), label = t("学校网址", "School URL"), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri))
+                            modifier = Modifier.fillMaxWidth(), label = t("学校网址", "School URL"), useLabelAsPlaceholder = false,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri))
                         Text(t("登录后打开学期课表，再读取当前页面。", "Sign in and open the semester timetable before reading the page."),
-                            style = MiuixTheme.textStyles.body2, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                            style = COUITheme.textStyles.bodyM, color = COUITheme.colorScheme.labelSecondaryVariant)
                         TextButton(text = t("打开教务网页", "Open school portal"), colors = ButtonDefaults.textButtonColorsPrimary(), enabled = address.isNotBlank() && !busy,
                             onClick = {
                                 val input = address.trim()
@@ -115,7 +178,10 @@ fun WebImportScreen(state: AppState, onBack: () -> Unit, onSave: suspend (KbPars
                             }, modifier = Modifier.fillMaxWidth())
                     }
                 }
-                SmallTitle(text = t("本地文件", "Local file"))
+                PreferenceCategory(
+                    title = t("本地文件", "Local file"),
+                    marginStartType = PreferenceCategoryMarginStartType.Small,
+                )
                 Card(Modifier.fillMaxWidth()) {
                     ArrowPreference(title = t("选择课表文件", "Choose a timetable file"), summary = "HTML / XLSX",
                         startAction = { PreferenceIcon(AppIcons.FileUpload) },
@@ -132,9 +198,9 @@ fun WebImportScreen(state: AppState, onBack: () -> Unit, onSave: suspend (KbPars
                         settings.loadWithOverviewMode = true
                         webViewClient = object : WebViewClient() {
                             override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
-                                host = url?.let { Uri.parse(it).host }.orEmpty(); loading = true; error = null
+                                pageUrl = url.orEmpty(); host = url?.let { Uri.parse(it).host }.orEmpty(); loading = true; error = null
                             }
-                            override fun onPageFinished(view: WebView, url: String?) { loading = false }
+                            override fun onPageFinished(view: WebView, url: String?) { pageUrl = url.orEmpty(); loading = false }
                             override fun onReceivedError(view: WebView, request: WebResourceRequest, failure: WebResourceError) {
                                 if (request.isForMainFrame) { error = failure.description.toString(); loading = false }
                             }
@@ -144,69 +210,28 @@ fun WebImportScreen(state: AppState, onBack: () -> Unit, onSave: suspend (KbPars
                         loadUrl(target)
                     }
                 }, onRelease = { browser = null; it.stopLoading(); it.destroy() })
-                TextButton(text = t("读取当前课表", "Read timetable"), colors = ButtonDefaults.textButtonColorsPrimary(), enabled = !loading && !busy && browser != null,
-                    modifier = Modifier.fillMaxWidth().padding(12.dp), onClick = {
-                        busy = true
-                        browser?.evaluateJavascript(CAPTURE_TABLES) { raw ->
-                            val capture = (JSONTokener(raw).nextValue() as? String)?.let { runCatching { JSONObject(it) }.getOrNull() }
-                            val source = PortalSource.fromJson(capture?.optJSONObject("source"))
-                            val cookies = source?.let { CookieManager.getInstance().getCookie(it.url) }
-                            val login = if (source != null && source.isSecure && !cookies.isNullOrBlank()) PortalSession(source, cookies, "") else null
-                            read {
-                                val html = capture?.optString("html")
-                                require(!html.isNullOrEmpty()) { t("未找到可读取的课表，请打开学期课表或导入导出文件。", "Open the semester timetable or import an exported file.") }
-                                val (parsed, latest) = wholeTerm(KbParser.parse(html), login)
-                                session = latest
-                                parsed
+                val semesterUrl = qiangzhiSemesterUrl(pageUrl)
+                Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (semesterUrl != null) TextButton(text = t("打开学期课表", "Open semester timetable"), enabled = !loading && !busy && browser != null,
+                        modifier = Modifier.weight(1f), onClick = { browser?.loadUrl(semesterUrl) })
+                    TextButton(text = t("读取当前课表", "Read timetable"), colors = ButtonDefaults.textButtonColorsPrimary(), enabled = !loading && !busy && browser != null,
+                        modifier = Modifier.weight(1f), onClick = {
+                            busy = true
+                            browser?.evaluateJavascript(CAPTURE_TABLES) { raw ->
+                                val capture = (JSONTokener(raw).nextValue() as? String)?.let { runCatching { JSONObject(it) }.getOrNull() }
+                                val source = PortalSource.fromJson(capture?.optJSONObject("source"))
+                                val cookies = source?.let { CookieManager.getInstance().getCookie(it.url) }
+                                val login = if (source != null && source.isSecure && !cookies.isNullOrBlank()) PortalSession(source, cookies, "") else null
+                                read {
+                                    val html = capture?.optString("html")
+                                    require(!html.isNullOrEmpty()) { t("未找到可读取的课表，请打开学期课表或导入导出文件。", "Open the semester timetable or import an exported file.") }
+                                    val (parsed, latest) = wholeTerm(KbParser.parse(html), login)
+                                    session = latest
+                                    parsed
+                                }
                             }
-                        }
-                    })
-            }
-        }
-    }
-    preview?.let { parsed ->
-        val schedule = remember(parsed) { parsed.schedule.withCourseIds() }
-        val existing = state.timetable?.courses.orEmpty()
-        val diff = remember(parsed, existing) { ImportDiff.of(existing, schedule.courses) }
-        fun save(mode: ImportMode) {
-            busy = true
-            scope.launch {
-                try { onSave(parsed, site?.let { Uri.parse(it).buildUpon().clearQuery().fragment(null).build().toString() }.orEmpty(), mode, session); onBack() }
-                catch (cancel: CancellationException) { throw cancel }
-                catch (failure: Exception) { error = failure.localizedMessage; preview = null }
-                finally { busy = false }
-            }
-        }
-        WindowDialog(show = true, title = t("核对导入结果", "Review import"), onDismissRequest = { if (!busy) preview = null }) {
-            val names = schedule.courses.map { it.name }.distinct()
-            Text(t("${names.size} 门课程 · ${schedule.courses.size} 个时段 · 至第 ${schedule.lastTeachingWeek} 周",
-                "${names.size} courses · ${schedule.courses.size} slots · through week ${schedule.lastTeachingWeek}"), fontWeight = FontWeight.Medium)
-            if (existing.isNotEmpty()) Text(
-                t("与当前课表相比：新增 ${diff.added} · 移除 ${diff.removed} · 不变 ${diff.kept}" + if (diff.manualKept > 0) " · 手动课程 ${diff.manualKept} 门保留" else "",
-                    "Compared with now: ${diff.added} new · ${diff.removed} removed · ${diff.kept} unchanged" + if (diff.manualKept > 0) " · ${diff.manualKept} manual kept" else ""),
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(top = 4.dp),
-            )
-            Column(Modifier.padding(vertical = 8.dp).heightIn(max = 260.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                schedule.courses.forEach { c ->
-                    Column {
-                        Text(c.name, fontWeight = FontWeight.Medium)
-                        Text(listOfNotNull(c.dayText, c.slotText, c.weekText, c.teacher, c.room, c.attribute).joinToString(" · "),
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary, fontSize = 13.sp)
-                    }
+                        })
                 }
-                if (schedule.unscheduled.isNotEmpty()) Text(t("另有 ${schedule.unscheduled.size} 门无课表课程", "${schedule.unscheduled.size} unscheduled courses"),
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary, fontSize = 13.sp)
-            }
-            if (existing.isNotEmpty()) Text(t("更新当前课表会保留手动添加的课程，以及未变化课程的调课记录。", "Updating keeps manually added classes and moves of unchanged classes."),
-                fontSize = 13.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
-            Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(text = t("取消", "Cancel"), enabled = !busy, onClick = { preview = null }, modifier = Modifier.weight(1f))
-                    TextButton(text = if (existing.isEmpty()) t("导入", "Import") else t("更新当前课表", "Update current"),
-                        colors = ButtonDefaults.textButtonColorsPrimary(), enabled = !busy, onClick = { save(ImportMode.UpdateActive) }, modifier = Modifier.weight(1f))
-                }
-                if (existing.isNotEmpty()) TextButton(text = t("另存为新课表（换学期）", "Save as new timetable (new term)"), enabled = !busy,
-                    onClick = { save(ImportMode.NewTimetable) }, modifier = Modifier.fillMaxWidth())
             }
         }
     }
@@ -232,6 +257,14 @@ private fun restoreSavedLogin(url: String) {
     val manager = CookieManager.getInstance()
     if (!manager.getCookie(url).isNullOrBlank()) return
     TimetableRepository.savedCookiesFor(url)?.split(';')?.map { it.trim() }?.filter { '=' in it }?.forEach { manager.setCookie(url, it) }
+}
+
+/** 强智登录后默认落在「我的桌面」，这里直接给出真正的学期理论课表地址。 */
+private fun qiangzhiSemesterUrl(url: String): String? {
+    val uri = Uri.parse(url)
+    if (uri.host.isNullOrBlank() || !uri.path.orEmpty().contains("/jsxsd", ignoreCase = true)) return null
+    val target = uri.buildUpon().path("/jsxsd/xskb/xskb_list.do").clearQuery().fragment(null).build().toString()
+    return target.takeIf { uri.toString().substringBefore('#') != it }
 }
 
 private const val CAPTURE_TABLES = """

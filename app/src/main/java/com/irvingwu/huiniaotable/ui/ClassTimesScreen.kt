@@ -1,70 +1,55 @@
 package com.irvingwu.huiniaotable.ui
 
+import com.irvingwu.huiniaotable.ui.components.HuiniaoPageList
+import com.irvingwu.huiniaotable.ui.components.HuiniaoPageScaffold
+import com.irvingwu.huiniaotable.ui.components.HuiniaoTopBarStyle
 import com.irvingwu.huiniaotable.ui.icons.AppIcons
+import io.github.suqi8.coui.kmp.basic.*
+import io.github.suqi8.coui.kmp.basic.Icon
+import io.github.suqi8.coui.kmp.basic.IconButton
+import io.github.suqi8.coui.kmp.theme.COUITheme
+import io.github.suqi8.coui.kmp.layout.DialogButtonBar
+import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
+import io.github.suqi8.coui.kmp.preference.ArrowPreference
+import io.github.suqi8.coui.kmp.preference.PreferenceCategory
 
-import android.app.TimePickerDialog
 import android.widget.Toast
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import com.irvingwu.huiniaotable.ui.compat.AlertDialog
-import com.irvingwu.huiniaotable.ui.compat.Button
-import com.irvingwu.huiniaotable.ui.compat.ButtonDefaults
-import com.irvingwu.huiniaotable.ui.compat.FilledTonalButton
-import com.irvingwu.huiniaotable.ui.compat.FilterChip
-import com.irvingwu.huiniaotable.ui.compat.HorizontalDivider
-import com.irvingwu.huiniaotable.ui.compat.Icon
-import com.irvingwu.huiniaotable.ui.compat.IconButton
-import com.irvingwu.huiniaotable.ui.compat.AppTheme
-import com.irvingwu.huiniaotable.ui.compat.OutlinedButton
-import com.irvingwu.huiniaotable.ui.compat.OutlinedTextField
-import com.irvingwu.huiniaotable.ui.compat.SegmentedButton
-import com.irvingwu.huiniaotable.ui.compat.SegmentedButtonDefaults
-import com.irvingwu.huiniaotable.ui.compat.SingleChoiceSegmentedButtonRow
-import com.irvingwu.huiniaotable.ui.compat.Surface
-import com.irvingwu.huiniaotable.ui.compat.Text
-import com.irvingwu.huiniaotable.ui.compat.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
-import top.yukonga.miuix.kmp.basic.IconButton as MiuixIconButton
-import top.yukonga.miuix.kmp.basic.Scaffold as MiuixScaffold
-import top.yukonga.miuix.kmp.basic.TopAppBar as MiuixTopAppBar
 import com.irvingwu.huiniaotable.data.AppState
 import com.irvingwu.huiniaotable.data.Campus
 import com.irvingwu.huiniaotable.data.CampusBuilding
 import com.irvingwu.huiniaotable.data.ClassTimes
 import com.irvingwu.huiniaotable.data.ClockTime
 import com.irvingwu.huiniaotable.t
+import com.irvingwu.huiniaotable.ui.components.HuiniaoDialog
+import com.irvingwu.huiniaotable.ui.components.HuiniaoBottomSheet
+import kotlinx.coroutines.launch
 
 /**
  * 作息时间与校区楼宇独立配置页面。
@@ -84,7 +69,8 @@ fun ClassTimesScreen(
     onDeleteScheme: (schemeId: String) -> Unit = {},
 ) {
     val context = LocalContext.current
-    val clipboardManager = LocalClipboardManager.current
+    val clipboard = LocalClipboard.current
+    val clipboardScope = rememberCoroutineScope()
 
     val schemes = ClassTimes.allBuildings
     var selectedSchemeId by remember(schemes) {
@@ -141,280 +127,225 @@ fun ClassTimesScreen(
         schemes.groupBy { it.campus.ifBlank { t("主校区", "Main Campus") } }
     }
 
-    // 默认作息方案单选对话框（选项下面不要有小字）
-    if (showDefaultSchemeDialog) {
-        GroupedSingleChoiceDialog(
-            icon = AppIcons.Schedule,
-            title = t("未指定楼宇默认作息方案", "Default schedule for unmatched buildings"),
-            groupedItems = groupedSchemes,
-            selectedItem = state.timeTable,
-            itemTitle = { it.label },
-            onItemSelected = { onSelectBuilding(it) },
-            onDismissRequest = { showDefaultSchemeDialog = false },
-        )
-    }
-
-    // 中午午休开始时段单选对话框
     val activeSchemePeriods = ClassTimes.periods(activeScheme)
     val defaultGapSlot = remember(activeSchemePeriods) { ClassTimes.findLargestGapSlot(activeSchemePeriods) }
     val defaultP1 = activeSchemePeriods.getOrNull(defaultGapSlot - 1)
     val defaultP2 = activeSchemePeriods.getOrNull(defaultGapSlot)
     val defaultGapMinutes = if (defaultP1 != null && defaultP2 != null) ClassTimes.gapMinutesBetween(defaultP1, defaultP2) else 0
 
-    if (showLunchBreakDialog) {
-        data class LunchChoice(val slot: Int, val title: String, val subtitle: String)
-        val lunchChoices = buildList {
-            add(
-                LunchChoice(
-                    slot = 0,
-                    title = t("默认", "Default"),
-                    subtitle = t(
-                        "第 $defaultGapSlot 节课后 相差 $defaultGapMinutes 分钟",
-                        "$defaultGapMinutes min after period $defaultGapSlot",
-                    ),
-                ),
-            )
-            for (s in 1 until activeSchemePeriods.size) {
-                val p1 = activeSchemePeriods[s - 1]
-                val p2 = activeSchemePeriods[s]
-                val gap = ClassTimes.gapMinutesBetween(p1, p2)
-                add(
-                    LunchChoice(
-                        slot = s,
-                        title = t("第 $s 节后", "After period $s"),
-                        subtitle = t("与下一节相差 $gap 分钟", "$gap min until the next period"),
-                    ),
+    HuiniaoPageScaffold(
+        title = t("作息时间", "Period times"),
+        onBack = onBack,
+        topBarStyle = HuiniaoTopBarStyle.Large,
+        overlayContent = {
+            if (showDefaultSchemeDialog) {
+                GroupedSingleChoiceDialog(
+                    icon = AppIcons.Schedule,
+                    title = t("未指定楼宇默认作息方案", "Default schedule for unmatched buildings"),
+                    groupedItems = groupedSchemes,
+                    selectedItem = state.timeTable,
+                    itemTitle = { it.label },
+                    onItemSelected = { onSelectBuilding(it) },
+                    onDismissRequest = { showDefaultSchemeDialog = false },
                 )
             }
-        }
-        val currentChoice = lunchChoices.firstOrNull { it.slot == state.lunchBreakSlotOverride } ?: lunchChoices.first()
 
-        SingleChoiceDialog(
-            icon = AppIcons.WbSunny,
-            title = t("选择中午午休时段", "Select lunch break"),
-            items = lunchChoices,
-            selectedItem = currentChoice,
-            itemTitle = { it.title },
-            itemSubtitle = { it.subtitle },
-            onItemSelected = { choice ->
-                onSelectLunchBreakSlot(choice.slot)
-                if (choice.slot == 0) {
-                    Toast.makeText(
-                        context,
-                        t(
-                            "已恢复为默认午休时段（第 $defaultGapSlot 节后）",
-                            "Default lunch break restored (after period $defaultGapSlot)",
+            if (showLunchBreakDialog) {
+                data class LunchChoice(val slot: Int, val title: String, val subtitle: String)
+                val lunchChoices = buildList {
+                    add(
+                        LunchChoice(
+                            slot = 0,
+                            title = t("默认", "Default"),
+                            subtitle = t(
+                                "第 $defaultGapSlot 节课后 相差 $defaultGapMinutes 分钟",
+                                "$defaultGapMinutes min after period $defaultGapSlot",
+                            ),
                         ),
-                        Toast.LENGTH_SHORT,
-                    ).show()
-                } else {
-                    Toast.makeText(
-                        context,
-                        t(
-                            "午休时段已设为第 ${choice.slot} 节课后",
-                            "Lunch break set after period ${choice.slot}",
-                        ),
-                        Toast.LENGTH_SHORT,
-                    ).show()
-                }
-            },
-            onDismissRequest = { showLunchBreakDialog = false },
-        )
-    }
-
-    // 教学楼专属作息方案单选对话框（打开 dialog 分校区小标题展示作息方案）
-    activeBuildingKey?.let { buildingKey ->
-        GroupedSingleChoiceDialog(
-            icon = AppIcons.Domain,
-            title = t("配置「$buildingKey」作息方案", "Schedule for $buildingKey"),
-            groupedItems = groupedSchemes,
-            selectedItem = state.schemeForKey(buildingKey),
-            itemTitle = { it.label },
-            onItemSelected = { onSelectBuildingScheme(buildingKey, it) },
-            onDismissRequest = { activeBuildingKey = null },
-        )
-    }
-
-    // 导入 JSON 对话框
-    if (showImportDialog) {
-        ImportJsonDialog(
-            onDismiss = { showImportDialog = false },
-            onConfirm = { json ->
-                val success = onImportConfig(json)
-                if (success) {
-                    Toast.makeText(context, t("作息配置已成功导入", "Schedule imported"), Toast.LENGTH_SHORT).show()
-                    showImportDialog = false
-                } else {
-                    Toast.makeText(context, t("导入失败：JSON 格式不正确", "Import failed: invalid JSON"), Toast.LENGTH_LONG).show()
-                }
-            },
-        )
-    }
-
-    // 导出 JSON 对话框
-    if (showExportDialog) {
-        val exportedJson = remember { ClassTimes.exportJson() }
-        AlertDialog(
-            onDismissRequest = { showExportDialog = false },
-            title = {
-                Text(
-                    text = t("导出作息配置 JSON", "Export schedule JSON"),
-                    style = AppTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(
-                        text = t("以下为当前生效作息规范的完整结构化定义：", "The complete active schedule definition:"),
-                        style = AppTheme.typography.bodySmall,
-                        color = AppTheme.colorScheme.onSurfaceVariant,
                     )
-                    OutlinedTextField(
+                    for (s in 1 until activeSchemePeriods.size) {
+                        val p1 = activeSchemePeriods[s - 1]
+                        val p2 = activeSchemePeriods[s]
+                        val gap = ClassTimes.gapMinutesBetween(p1, p2)
+                        add(
+                            LunchChoice(
+                                slot = s,
+                                title = t("第 $s 节后", "After period $s"),
+                                subtitle = t("与下一节相差 $gap 分钟", "$gap min until the next period"),
+                            ),
+                        )
+                    }
+                }
+                val currentChoice = lunchChoices.firstOrNull { it.slot == state.lunchBreakSlotOverride } ?: lunchChoices.first()
+
+                SingleChoiceDialog(
+                    icon = AppIcons.WbSunny,
+                    title = t("选择中午午休时段", "Select lunch break"),
+                    items = lunchChoices,
+                    selectedItem = currentChoice,
+                    itemTitle = { it.title },
+                    itemSubtitle = { it.subtitle },
+                    onItemSelected = { choice ->
+                        onSelectLunchBreakSlot(choice.slot)
+                        if (choice.slot == 0) {
+                            Toast.makeText(
+                                context,
+                                t(
+                                    "已恢复为默认午休时段（第 $defaultGapSlot 节后）",
+                                    "Default lunch break restored (after period $defaultGapSlot)",
+                                ),
+                                Toast.LENGTH_SHORT,
+                            ).show()
+                        } else {
+                            Toast.makeText(
+                                context,
+                                t(
+                                    "午休时段已设为第 ${choice.slot} 节课后",
+                                    "Lunch break set after period ${choice.slot}",
+                                ),
+                                Toast.LENGTH_SHORT,
+                            ).show()
+                        }
+                    },
+                    onDismissRequest = { showLunchBreakDialog = false },
+                )
+            }
+
+            activeBuildingKey?.let { buildingKey ->
+                GroupedSingleChoiceDialog(
+                    icon = AppIcons.Domain,
+                    title = t("配置「$buildingKey」作息方案", "Schedule for $buildingKey"),
+                    groupedItems = groupedSchemes,
+                    selectedItem = state.schemeForKey(buildingKey),
+                    itemTitle = { it.label },
+                    onItemSelected = { onSelectBuildingScheme(buildingKey, it) },
+                    onDismissRequest = { activeBuildingKey = null },
+                )
+            }
+
+            if (showImportDialog) {
+                ImportJsonDialog(
+                    onDismiss = { showImportDialog = false },
+                    onConfirm = { json ->
+                        val success = onImportConfig(json)
+                        if (success) {
+                            Toast.makeText(context, t("作息配置已成功导入", "Schedule imported"), Toast.LENGTH_SHORT).show()
+                            showImportDialog = false
+                        } else {
+                            Toast.makeText(context, t("导入失败：JSON 格式不正确", "Import failed: invalid JSON"), Toast.LENGTH_LONG).show()
+                        }
+                    },
+                )
+            }
+
+            if (showExportDialog) {
+                val exportedJson = remember { ClassTimes.exportJson() }
+                HuiniaoDialog(
+                    show = true,
+                    title = t("导出作息配置 JSON", "Export schedule JSON"),
+                    summary = t("以下为当前生效作息规范的完整结构化定义：", "The complete active schedule definition:"),
+                    onDismissRequest = { showExportDialog = false },
+                ) {
+                    TextField(
                         value = exportedJson,
                         onValueChange = {},
                         readOnly = true,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(240.dp),
-                        textStyle = AppTheme.typography.bodySmall,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).height(240.dp),
+                        textStyle = COUITheme.textStyles.bodyS,
+                    )
+                    DialogButtonBar(
+                        negative = DialogButtonBarAction(text = t("关闭", "Close"), onClick = { showExportDialog = false }),
+                        positive = DialogButtonBarAction(
+                            text = t("复制到剪贴板", "Copy to clipboard"),
+                            recommended = true,
+                            onClick = {
+                                clipboardScope.launch {
+                                    clipboard.setClipEntry(
+                                        ClipEntry(android.content.ClipData.newPlainText("huiniao-schedule", exportedJson)),
+                                    )
+                                }
+                                Toast.makeText(context, t("已将配置复制到剪贴板", "Configuration copied"), Toast.LENGTH_SHORT).show()
+                                showExportDialog = false
+                            },
+                        ),
                     )
                 }
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        clipboardManager.setText(AnnotatedString(exportedJson))
-                        Toast.makeText(context, t("已将配置复制到剪贴板", "Configuration copied"), Toast.LENGTH_SHORT).show()
-                        showExportDialog = false
-                    },
-                ) {
-                    Icon(imageVector = AppIcons.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(t("复制到剪贴板", "Copy to clipboard"))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showExportDialog = false }) {
-                    Text(t("关闭", "Close"))
-                }
-            },
-        )
-    }
-
-    val scrollBehavior = MiuixScrollBehavior()
-    MiuixScaffold(
-        topBar = {
-            MiuixTopAppBar(
-                scrollBehavior = scrollBehavior,
-                navigationIcon = {
-                    MiuixIconButton(onClick = onBack) {
-                        MiuixIcon(
-                            imageVector = AppIcons.ArrowBack,
-                            contentDescription = t("返回", "Back"),
-                        )
-                    }
-                },
-                title = t("作息时间", "Period times"),
-                actions = {
-                    IconButton(onClick = { isCreatingScheme = true }) {
-                        Icon(imageVector = AppIcons.Add, contentDescription = t("新建方案", "New schedule"))
-                    }
-                },
-            )
+            }
         },
-    ) { innerPadding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .nestedScroll(scrollBehavior.nestedScrollConnection),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
+        actions = {
+            IconButton(onClick = { isCreatingScheme = true }) {
+                Icon(imageVector = AppIcons.Add, contentDescription = t("新建方案", "New schedule"))
+            }
+        },
+    ) { scope ->
+        HuiniaoPageList(scope = scope) {
             // ---- 图形化节次起止时间与编辑入口 ----
-            item {
-                PreferenceGroup {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Text(
-                            text = t("节次时间", "Periods"),
-                            style = AppTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
+            item(key = "overview") {
+                PreferenceCategory(
+                    title = t("节次时间", "Periods"),
+                    endWidget = {
+                        TextButton(
+                            text = t("编辑此方案", "Edit schedule"),
+                            onClick = { editingScheme = activeScheme },
                         )
-                        TextButton(onClick = { editingScheme = activeScheme }) {
-                            Icon(imageVector = AppIcons.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text(t("编辑此方案", "Edit schedule"))
-                        }
-                    }
-
+                    },
+                )
+                Card(Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
                     if (schemes.size > 1) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 12.dp)
                                 .horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             schemes.forEach { scheme ->
-                                FilterChip(
+                                Chip(
                                     selected = scheme.id == selectedSchemeId,
                                     onClick = { selectedSchemeId = scheme.id },
-                                    label = { Text(scheme.fullLabel) },
+                                    label = scheme.fullLabel,
                                 )
                             }
                         }
-                        HorizontalDivider(color = AppTheme.colorScheme.outlineVariant)
+                        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp), color = COUITheme.colorScheme.divider)
                     }
 
                     val periods = ClassTimes.periods(activeScheme)
                     periods.forEachIndexed { idx, clockTime ->
                         val slot = idx + 1
                         Row(
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
-                            Text(t("第 $slot 节", "Period $slot"), style = AppTheme.typography.bodyLarge)
-                            Text("${clockTime.start} – ${clockTime.end}", style = AppTheme.typography.bodyMedium,
-                                color = AppTheme.colorScheme.onSurfaceVariant)
+                            Text(t("第 $slot 节", "Period $slot"), style = COUITheme.textStyles.bodyXL)
+                            Text("${clockTime.start} – ${clockTime.end}", style = COUITheme.textStyles.bodyM,
+                                color = COUITheme.colorScheme.labelSecondary)
                         }
 
                         if (slot == state.effectiveLunchBreakSlot && idx < periods.size - 1) {
-                            Surface(
-                                shape = RoundedCornerShape(6.dp),
-                                color = AppTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
-                                modifier = Modifier
-                                    .padding(vertical = 4.dp)
-                                    .fillMaxWidth(),
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                ) {
-                                    Icon(
-                                        imageVector = AppIcons.WbSunny,
-                                        contentDescription = null,
-                                        tint = AppTheme.colorScheme.primary,
-                                        modifier = Modifier.size(14.dp),
-                                    )
-                                    Text(
-                                        text = t("中午午休时段（第 $slot 节后开始）", "Lunch break (after period $slot)"),
-                                        style = AppTheme.typography.labelSmall,
-                                        color = AppTheme.colorScheme.onPrimaryContainer,
-                                        fontWeight = FontWeight.Medium,
-                                    )
-                                }
+                            Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                                TopTips(
+                                    text = t("中午午休时段（第 $slot 节后开始）", "Lunch break (after period $slot)"),
+                                    visible = true,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    startIcon = {
+                                        Icon(
+                                            imageVector = AppIcons.WbSunny,
+                                            contentDescription = null,
+                                            tint = COUITheme.colorScheme.primary,
+                                            modifier = Modifier.size(TopTipsDefaults.IconSize),
+                                        )
+                                    },
+                                    cornerRadius = 16.dp,
+                                )
                             }
                         }
 
                         if (idx < periods.size - 1) {
                             HorizontalDivider(
-                                color = AppTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                                modifier = Modifier.padding(horizontal = 16.dp),
+                                color = COUITheme.colorScheme.divider.copy(alpha = 0.5f),
                             )
                         }
                     }
@@ -422,132 +353,98 @@ fun ClassTimesScreen(
             }
 
             // ---- 基准校区与默认作息方案 ----
-            item {
-                PreferenceGroup {
-                    PreferenceLine(
-                        icon = AppIcons.Apartment,
-                        title = t("默认基准校区", "Default campus"),
-                        subtitle = t(
-                            "未匹配到特定教学楼时，按该校区默认时段核算",
-                            "Classes in unmatched buildings use this campus's schedule",
-                        ),
-                    )
-                    SingleChoiceSegmentedButtonRow(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 4.dp),
-                    ) {
-                        Campus.entries.forEachIndexed { index, campus ->
-                            SegmentedButton(
-                                shape = SegmentedButtonDefaults.itemShape(index = index, count = Campus.entries.size),
-                                onClick = { onSelectCampus(campus) },
-                                selected = (campus == state.campus),
-                                icon = { SegmentedButtonDefaults.Icon(active = (campus == state.campus)) },
-                            ) {
-                                Text(campus.label)
-                            }
+            item(key = "campus_defaults") {
+                PreferenceCategory(title = t("基准校区与默认作息", "Campus & default schedule"))
+                Card(Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
+                    CardListGroup {
+                        item(key = "campus") {
+                            BasicComponent(
+                                title = t("默认基准校区", "Default campus"),
+                                summary = t(
+                                    "未匹配到特定教学楼时，按该校区默认时段核算",
+                                    "Classes in unmatched buildings use this campus's schedule",
+                                ),
+                                startAction = { PreferenceIcon(AppIcons.Apartment) },
+                                bottomAction = {
+                                    SegmentButton(
+                                        items = Campus.entries.map { it.label },
+                                        selectedIndex = Campus.entries.indexOf(state.campus).coerceAtLeast(0),
+                                        onSelectedIndexChange = { onSelectCampus(Campus.entries[it]) },
+                                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                                    )
+                                },
+                            )
+                        }
+                        item(key = "default_scheme") {
+                            ArrowPreference(
+                                title = t("未指定楼宇默认作息", "Default schedule for unmatched buildings"),
+                                summary = "${state.timeTable.label} (${state.timeTable.campus})",
+                                startAction = { PreferenceIcon(AppIcons.Schedule) },
+                                onClick = { showDefaultSchemeDialog = true },
+                            )
+                        }
+                        item(key = "lunch") {
+                            ArrowPreference(
+                                title = t("中午午休开始时段", "Lunch break start"),
+                                summary = t("第 ${state.effectiveLunchBreakSlot} 节后", "After period ${state.effectiveLunchBreakSlot}"),
+                                startAction = { PreferenceIcon(AppIcons.WbSunny) },
+                                onClick = { showLunchBreakDialog = true },
+                            )
                         }
                     }
-
-                    Spacer(Modifier.height(8.dp))
-                    HorizontalDivider(color = AppTheme.colorScheme.outlineVariant)
-
-                    PreferenceLine(
-                        icon = AppIcons.Schedule,
-                        title = t("未指定楼宇默认作息", "Default schedule for unmatched buildings"),
-                        subtitle = "${state.timeTable.label} (${state.timeTable.campus})",
-                        onClick = { showDefaultSchemeDialog = true },
-                        trailing = {
-                            Icon(
-                                imageVector = AppIcons.KeyboardArrowRight,
-                                contentDescription = null,
-                                tint = AppTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                                modifier = Modifier.size(18.dp),
-                            )
-                        },
-                    )
-
-                    Spacer(Modifier.height(8.dp))
-                    HorizontalDivider(color = AppTheme.colorScheme.outlineVariant)
-
-                    PreferenceLine(
-                        icon = AppIcons.WbSunny,
-                        title = t("中午午休开始时段", "Lunch break start"),
-                        subtitle = t("第 ${state.effectiveLunchBreakSlot} 节后", "After period ${state.effectiveLunchBreakSlot}"),
-                        onClick = { showLunchBreakDialog = true },
-                        trailing = {
-                            Icon(
-                                imageVector = AppIcons.KeyboardArrowRight,
-                                contentDescription = null,
-                                tint = AppTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                                modifier = Modifier.size(18.dp),
-                            )
-                        },
-                    )
                 }
             }
 
             // ---- 课表教学楼方案映射（不分校区显示所有楼宇） ----
             if (state.buildingKeys.isNotEmpty()) {
-                item {
-                    PreferenceGroup {
-                        Text(
-                            text = t("楼宇作息映射", "Building schedule mapping"),
-                            style = AppTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = AppTheme.colorScheme.primary,
-                        )
-                        state.buildingKeys.forEachIndexed { index, key ->
-                            val scheme = state.schemeForKey(key)
-                            if (index > 0) {
-                                HorizontalDivider(
-                                    modifier = Modifier.padding(vertical = 2.dp),
-                                    color = AppTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                                )
+                item(key = "building_mapping") {
+                    PreferenceCategory(title = t("楼宇作息映射", "Building schedule mapping"))
+                    Card(Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
+                        CardListGroup {
+                            state.buildingKeys.forEach { key ->
+                                val scheme = state.schemeForKey(key)
+                                item(key = key) {
+                                    ArrowPreference(
+                                        title = key,
+                                        summary = scheme.label,
+                                        startAction = { PreferenceIcon(AppIcons.Domain) },
+                                        onClick = { activeBuildingKey = key },
+                                    )
+                                }
                             }
-                            PreferenceLine(
-                                icon = AppIcons.Domain,
-                                title = key,
-                                onClick = { activeBuildingKey = key },
-                                trailing = {
-                                    Surface(
-                                        shape = RoundedCornerShape(6.dp),
-                                        color = AppTheme.colorScheme.secondaryContainer,
-                                    ) {
-                                        Row(
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(2.dp),
-                                        ) {
-                                            Text(
-                                                text = scheme.label,
-                                                style = AppTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                                                fontWeight = FontWeight.Medium,
-                                                color = AppTheme.colorScheme.onSecondaryContainer,
-                                            )
-                                            Icon(
-                                                imageVector = AppIcons.KeyboardArrowRight,
-                                                contentDescription = null,
-                                                modifier = Modifier.size(14.dp),
-                                                tint = AppTheme.colorScheme.onSecondaryContainer,
-                                            )
-                                        }
-                                    }
-                                },
-                            )
                         }
                     }
                 }
             }
-            item {
-                top.yukonga.miuix.kmp.basic.SmallTitle(text = t("方案管理", "Manage schedules"))
-                PreferenceGroup {
-                    PreferenceLine(title = t("导入 JSON", "Import JSON"), onClick = { showImportDialog = true })
-                    PreferenceLine(title = t("导出 JSON", "Export JSON"), onClick = { showExportDialog = true })
-                    PreferenceLine(title = t("恢复标准作息", "Restore standard schedule"), onClick = {
-                        onResetConfig()
-                        Toast.makeText(context, t("已恢复标准作息", "Standard schedule restored"), Toast.LENGTH_SHORT).show()
-                    })
+            item(key = "scheme_management") {
+                PreferenceCategory(title = t("方案管理", "Manage schedules"))
+                Card(Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
+                    CardListGroup {
+                        item(key = "import_json") {
+                            ArrowPreference(
+                                title = t("导入 JSON", "Import JSON"),
+                                startAction = { PreferenceIcon(AppIcons.FileUpload) },
+                                onClick = { showImportDialog = true },
+                            )
+                        }
+                        item(key = "export_json") {
+                            ArrowPreference(
+                                title = t("导出 JSON", "Export JSON"),
+                                startAction = { PreferenceIcon(AppIcons.FileDownload) },
+                                onClick = { showExportDialog = true },
+                            )
+                        }
+                        item(key = "reset_schedule") {
+                            ArrowPreference(
+                                title = t("恢复标准作息", "Restore standard schedule"),
+                                startAction = { PreferenceIcon(AppIcons.RestartAlt) },
+                                onClick = {
+                                    onResetConfig()
+                                    Toast.makeText(context, t("已恢复标准作息", "Standard schedule restored"), Toast.LENGTH_SHORT).show()
+                                },
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -591,24 +488,30 @@ fun SchemeEditScreen(
 
     val timeRegex = Regex("^([01]?\\d|2[0-3]):[0-5]\\d$")
 
+    var timePickerVisible by remember { mutableStateOf(false) }
+    var pickSlot by remember { mutableStateOf(0) }
+    var pickIsStart by remember { mutableStateOf(true) }
+    var pickDraft by remember { mutableStateOf(TimeValue(8, 0)) }
+
     val onPickTime: (slotIndex: Int, isStart: Boolean) -> Unit = { slotIndex, isStart ->
         val currentStr = if (isStart) periodTimes[slotIndex].first else periodTimes[slotIndex].second
         val parts = currentStr.split(":")
-        val curH = parts.getOrNull(0)?.toIntOrNull() ?: 8
-        val curM = parts.getOrNull(1)?.toIntOrNull() ?: 0
-        TimePickerDialog(
-            context,
-            { _, hour, minute ->
-                val formatted = String.format("%02d:%02d", hour, minute)
-                val updated = periodTimes.toMutableList()
-                val (s, e) = updated[slotIndex]
-                updated[slotIndex] = if (isStart) formatted to e else s to formatted
-                periodTimes = updated
-            },
-            curH,
-            curM,
-            true,
-        ).show()
+        pickDraft = TimeValue(
+            hour = (parts.getOrNull(0)?.toIntOrNull() ?: 8).coerceIn(0, 23),
+            minute = (parts.getOrNull(1)?.toIntOrNull() ?: 0).coerceIn(0, 59),
+        )
+        pickIsStart = isStart
+        pickSlot = slotIndex
+        timePickerVisible = true
+    }
+
+    val applyPickedTime = {
+        val formatted = String.format("%02d:%02d", pickDraft.hour, pickDraft.minute)
+        val updated = periodTimes.toMutableList()
+        val (s, e) = updated[pickSlot]
+        updated[pickSlot] = if (pickIsStart) formatted to e else s to formatted
+        periodTimes = updated
+        timePickerVisible = false
     }
 
     val saveAction = {
@@ -631,75 +534,93 @@ fun SchemeEditScreen(
         }
     }
 
-    val scrollBehavior = MiuixScrollBehavior()
-    MiuixScaffold(
-        topBar = {
-            MiuixTopAppBar(
-                scrollBehavior = scrollBehavior,
-                navigationIcon = {
-                    MiuixIconButton(onClick = onBack) {
-                        MiuixIcon(
-                            imageVector = AppIcons.ArrowBack,
-                            contentDescription = t("返回", "Back"),
-                        )
+    HuiniaoPageScaffold(
+        title = if (isNew) t("新建作息方案", "New schedule") else t("编辑作息方案", "Edit schedule"),
+        onBack = onBack,
+        topBarStyle = HuiniaoTopBarStyle.Large,
+        overlayContent = {
+            HuiniaoBottomSheet(
+                show = timePickerVisible,
+                title = t(
+                    "第 ${pickSlot + 1} 节 · ${if (pickIsStart) "开始" else "结束"}时间",
+                    "Period ${pickSlot + 1} · ${if (pickIsStart) "start" else "end"} time",
+                ),
+                startAction = {
+                    IconButton(onClick = { timePickerVisible = false }) {
+                        Icon(AppIcons.Close, t("关闭", "Close"))
                     }
                 },
-                title = if (isNew) t("新建作息方案", "New schedule") else t("编辑作息方案", "Edit schedule"),
-                actions = {
-                    TextButton(onClick = saveAction) {
-                        Text(t("保存", "Save"), fontWeight = FontWeight.Bold)
+                endAction = {
+                    IconButton(onClick = applyPickedTime) {
+                        Icon(AppIcons.Check, t("确定", "Confirm"))
                     }
                 },
+                onDismissRequest = { timePickerVisible = false },
+            ) {
+                Column(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    TimePicker(
+                        value = pickDraft,
+                        onValueChange = { pickDraft = it },
+                        is24Hour = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    DialogButtonBar(
+                        negative = DialogButtonBarAction(text = t("取消", "Cancel"), onClick = { timePickerVisible = false }),
+                        positive = DialogButtonBarAction(
+                            text = t("确定", "Confirm"),
+                            recommended = true,
+                            onClick = applyPickedTime,
+                        ),
+                    )
+                }
+            }
+        },
+        actions = {
+            TextButton(
+                text = t("保存", "Save"),
+                onClick = saveAction,
             )
         },
-    ) { innerPadding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .nestedScroll(scrollBehavior.nestedScrollConnection),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
+    ) { scope ->
+        HuiniaoPageList(scope = scope) {
             // 方案与校区卡片
-            item {
-                PreferenceGroup {
-                    Text(
-                        text = t("方案与校区基础设置", "Schedule and campus"),
-                        style = AppTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    OutlinedTextField(
-                        value = label,
-                        onValueChange = { label = it },
-                        label = { Text(t("方案 / 楼宇名称", "Schedule / building name")) },
-                        placeholder = { Text(t("例如：第一教学楼、实验楼、图书馆", "e.g. Teaching Building 1, Lab, Library")) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = AppTheme.shapes.medium,
-                    )
-                    OutlinedTextField(
-                        value = campus,
-                        onValueChange = { campus = it },
-                        label = { Text(t("所属校区", "Campus")) },
-                        placeholder = { Text(t("例如：主校区、东校区、南校区", "e.g. Main Campus, East Campus, South Campus")) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = AppTheme.shapes.medium,
-                    )
-                    if (allCampuses.isNotEmpty()) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            allCampuses.forEach { cName ->
-                                FilterChip(
-                                    selected = (campus == cName),
-                                    onClick = { campus = cName },
-                                    label = { Text(cName) },
-                                )
+            item(key = "scheme_info") {
+                PreferenceCategory(title = t("方案与校区基础设置", "Schedule and campus"))
+                Card(Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        TextField(
+                            value = label,
+                            onValueChange = { label = it },
+                            label = t("方案 / 楼宇名称", "Schedule / building name"),
+                            singleLine = true,
+                            useLabelAsPlaceholder = false,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        TextField(
+                            value = campus,
+                            onValueChange = { campus = it },
+                            label = t("所属校区", "Campus"),
+                            singleLine = true,
+                            useLabelAsPlaceholder = false,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        if (allCampuses.isNotEmpty()) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                allCampuses.forEach { cName ->
+                                    Chip(
+                                        selected = (campus == cName),
+                                        onClick = { campus = cName },
+                                        label = cName,
+                                    )
+                                }
                             }
                         }
                     }
@@ -707,13 +628,10 @@ fun SchemeEditScreen(
             }
 
             // 节次起止时间
-            item {
-                PreferenceGroup {
-                    Text(
-                        text = t("各节次起止时间", "Period start and end times"),
-                        style = AppTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                    )
+            item(key = "period_times") {
+                PreferenceCategory(title = t("各节次起止时间", "Period start and end times"))
+                Card(Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                     periodTimes.forEachIndexed { idx, (start, end) ->
                         val slot = idx + 1
                         Column(
@@ -728,21 +646,21 @@ fun SchemeEditScreen(
                             ) {
                                 Surface(
                                     shape = RoundedCornerShape(6.dp),
-                                    color = AppTheme.colorScheme.secondaryContainer,
+                                    color = COUITheme.colorScheme.secondaryContainer,
                                     modifier = Modifier.size(28.dp),
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
                                         Text(
                                             text = "$slot",
-                                            style = AppTheme.typography.labelMedium,
+                                            style = COUITheme.textStyles.buttonS,
                                             fontWeight = FontWeight.Bold,
-                                            color = AppTheme.colorScheme.onSecondaryContainer,
+                                            color = COUITheme.colorScheme.labelOnColor,
                                         )
                                     }
                                 }
                                 Text(
                                     text = t("第 $slot 节", "Period $slot"),
-                                    style = AppTheme.typography.bodyMedium,
+                                    style = COUITheme.textStyles.bodyM,
                                     fontWeight = FontWeight.Medium,
                                 )
                             }
@@ -752,43 +670,45 @@ fun SchemeEditScreen(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                OutlinedTextField(
+                                TextField(
                                     value = start,
                                     onValueChange = { newS ->
                                         val updated = periodTimes.toMutableList()
                                         updated[idx] = newS to updated[idx].second
                                         periodTimes = updated
                                     },
-                                    label = { Text(t("开始", "Start")) },
+                                    label = t("开始", "Start"),
                                     singleLine = true,
+                                    useLabelAsPlaceholder = false,
                                     modifier = Modifier.weight(1f),
                                     trailingIcon = {
                                         IconButton(onClick = { onPickTime(idx, true) }) {
                                             Icon(
                                                 imageVector = AppIcons.Schedule,
                                                 contentDescription = t("选择第 $slot 节开始时间", "Select start time for period $slot"),
-                                                tint = AppTheme.colorScheme.primary,
+                                                tint = COUITheme.colorScheme.primary,
                                             )
                                         }
                                     },
                                 )
 
-                                OutlinedTextField(
+                                TextField(
                                     value = end,
                                     onValueChange = { newE ->
                                         val updated = periodTimes.toMutableList()
                                         updated[idx] = updated[idx].first to newE
                                         periodTimes = updated
                                     },
-                                    label = { Text(t("结束", "End")) },
+                                    label = t("结束", "End"),
                                     singleLine = true,
+                                    useLabelAsPlaceholder = false,
                                     modifier = Modifier.weight(1f),
                                     trailingIcon = {
                                         IconButton(onClick = { onPickTime(idx, false) }) {
                                             Icon(
                                                 imageVector = AppIcons.Schedule,
                                                 contentDescription = t("选择第 $slot 节结束时间", "Select end time for period $slot"),
-                                                tint = AppTheme.colorScheme.primary,
+                                                tint = COUITheme.colorScheme.primary,
                                             )
                                         }
                                     },
@@ -798,37 +718,26 @@ fun SchemeEditScreen(
                         if (idx < periodTimes.size - 1) {
                             HorizontalDivider(
                                 modifier = Modifier.padding(vertical = 4.dp),
-                                color = AppTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                                color = COUITheme.colorScheme.divider.copy(alpha = 0.5f),
                             )
                         }
                     }
-                }
-            }
-
-            // 操作按钮
-            item {
-                Button(
-                    onClick = saveAction,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = AppTheme.shapes.medium,
-                ) {
-                    Text(t("保存作息方案", "Save schedule"))
+                    }
                 }
             }
 
             if (!isNew && onDelete != null && ClassTimes.allBuildings.size > 1) {
                 item {
-                    OutlinedButton(
+                    TextButton(
+                        text = t("删除此作息方案", "Delete this schedule"),
                         onClick = {
                             onDelete(schemeId)
                             Toast.makeText(context, t("已删除作息方案", "Schedule deleted"), Toast.LENGTH_SHORT).show()
                             onBack()
                         },
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = AppTheme.colorScheme.error),
-                    ) {
-                        Text(t("删除此作息方案", "Delete this schedule"))
-                    }
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                        colors = ButtonDefaults.textButtonColors(textColor = COUITheme.colorScheme.error),
+                    )
                 }
             }
         }
@@ -840,66 +749,60 @@ private fun ImportJsonDialog(
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit,
 ) {
-    val clipboardManager = LocalClipboardManager.current
+    val context = LocalContext.current
+    val clipboard = LocalClipboard.current
+    val clipboardScope = rememberCoroutineScope()
     var text by remember { mutableStateOf("") }
 
-    AlertDialog(
+    HuiniaoDialog(
+        show = true,
+        title = t("导入作息配置 JSON", "Import schedule JSON"),
         onDismissRequest = onDismiss,
-        title = {
+    ) {
+        Column(
+            Modifier.padding(horizontal = 24.dp).padding(bottom = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
             Text(
-                text = t("导入作息配置 JSON", "Import schedule JSON"),
-                style = AppTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
+                text = t(
+                    "粘贴包含 schemes 及 periods 的作息规范 JSON，系统将动态更新各校区时段与楼栋匹配规则：",
+                    "Paste schedule JSON containing schemes and periods to update campus times and building matching:",
+                ),
+                style = COUITheme.textStyles.bodyS,
+                color = COUITheme.colorScheme.labelSecondary,
             )
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    text = t(
-                        "粘贴包含 schemes 及 periods 的作息规范 JSON，系统将动态更新各校区时段与楼栋匹配规则：",
-                        "Paste schedule JSON containing schemes and periods to update campus times and building matching:",
-                    ),
-                    style = AppTheme.typography.bodySmall,
-                    color = AppTheme.colorScheme.onSurfaceVariant,
-                )
-
-                FilledTonalButton(
-                    onClick = {
-                        clipboardManager.getText()?.text?.let {
-                            text = it
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Icon(imageVector = AppIcons.ContentPaste, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(t("从剪贴板粘贴", "Paste from clipboard"))
-                }
-
-                OutlinedTextField(
-                    value = text,
-                    onValueChange = { text = it },
-                    label = { Text(t("JSON 内容", "JSON")) },
-                    placeholder = { Text("{\\n  \"name\": \"Custom University Schedule\",\\n  \"schemes\": [...]\\n}") },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(200.dp),
-                    textStyle = AppTheme.typography.bodySmall,
-                )
-            }
-        },
-        confirmButton = {
             Button(
-                onClick = { onConfirm(text.trim()) },
-                enabled = text.isNotBlank(),
+                onClick = {
+                    clipboardScope.launch {
+                        clipboard.getClipEntry()?.clipData?.let { data ->
+                            data.getItemAt(0)?.coerceToText(context)?.toString()?.let { text = it }
+                        }
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
             ) {
-                Text(t("解析并应用", "Parse and apply"))
+                Icon(imageVector = AppIcons.ContentPaste, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(t("从剪贴板粘贴", "Paste from clipboard"))
             }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(t("取消", "Cancel"))
-            }
-        },
-    )
+
+            TextField(
+                value = text,
+                onValueChange = { text = it },
+                label = t("JSON 内容", "JSON"),
+                useLabelAsPlaceholder = false,
+                modifier = Modifier.fillMaxWidth().height(200.dp),
+                textStyle = COUITheme.textStyles.bodyS,
+            )
+        }
+        DialogButtonBar(
+            negative = DialogButtonBarAction(text = t("取消", "Cancel"), onClick = onDismiss),
+            positive = DialogButtonBarAction(
+                text = t("解析并应用", "Parse and apply"),
+                enabled = text.isNotBlank(),
+                recommended = true,
+                onClick = { onConfirm(text.trim()) },
+            ),
+        )
+    }
 }

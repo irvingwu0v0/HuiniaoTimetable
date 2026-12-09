@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 桌面控件配色（深色）。API 34+ 的系统动态取色见 values-night-v34。 -->
+<!-- 桌面控件配色：ColorOS 17 / COUI 令牌（深色）。 -->
 <resources>
-    <color name="widget_background">#FF24262B</color>
-    <color name="widget_foreground">#FFE4E5E9</color>
-    <color name="widget_muted">#FFADB0B7</color>
-    <color name="widget_accent">#FF9ACDF5</color>
-    <color name="widget_divider">#FF3D4046</color>
+    <color name="widget_background">#FF1C1C1E</color>
+    <color name="widget_foreground">#E6FFFFFF</color>
+    <color name="widget_muted">#8AFFFFFF</color>
+    <color name="widget_accent">#FF1A8CFF</color>
+    <color name="widget_divider">#1FFFFFFF</color>
+    <color name="widget_active">#261A8CFF</color>
 </resources>

@@ -1,17 +1,18 @@
 # 灰鸟课表 · HuiniaoTimetable
 
-灰鸟课表是一款遵循 **Miuix / HyperOS** 设计语言的现代高校 Android 课表客户端。支持教务系统网页登录导入、自动识别多家教务系统、课表本地缓存、多校区/多楼宇作息时间管理、全学期系统日历同步、以及 Android 16 胶囊锁屏上课实时更新通知（Live Updates）。
+灰鸟课表是一款遵循 **COUI / ColorOS 17** 设计语言的现代高校 Android 课表客户端。支持教务系统网页登录导入、自动识别多家教务系统、课表本地缓存、多校区/多楼宇作息时间管理、全学期系统日历同步、以及 Android 16 胶囊锁屏上课实时更新通知（Live Updates）。
 
 [![Platform](https://img.shields.io/badge/Platform-Android%2010%2B-brightgreen.svg)](https://developer.android.com/)
 [![License](https://img.shields.io/badge/License-GPL%20v3-blue.svg)](LICENSE)
-[![Design](https://img.shields.io/badge/Design-Miuix%20%2F%20HyperOS-purple.svg)](https://compose-miuix-ui.github.io/miuix/)
+[![Design](https://img.shields.io/badge/Design-COUI%20%2F%20ColorOS%2017-purple.svg)](https://suqi8.github.io/coui/)
 [![Build & Release](https://github.com/irvingwu0v0/HuiniaoTimetable/actions/workflows/release.yml/badge.svg)](https://github.com/irvingwu0v0/HuiniaoTimetable/actions/workflows/release.yml)
 
 ---
 
 ## 核心特性
 
-### 1. Miuix 动态设计与课程配色
+### 1. COUI 17 材质设计与课程配色
+- **COUI 材质与动效**：采用 COUI 2.1 组件体系，标题栏光晕、悬浮底栏与弹层使用 Android 13+ 背景模糊材质，卡片与按钮使用超椭圆圆角与弹簧动效；低版本自动回退为不透明材质。
 - **动态取色与自适应**：原生适配 Android 12+ Monet 动态色彩引擎，提供亮色与深色主题无缝切换；同时支持关闭动态色彩，采用灰鸟专属基准色盘。
 - **一课一色 (Per-Course Hue)**：同一门课程在课表、桌面小组件、日程同步与通知中保持全局统一的色相；基于同一套色调板，亮色下容器色约为 Tone 90 / 文字 Tone 10，深色下为 Tone 30 / 文字 Tone 90，确保通过 WCAG AA 对比度标准。
 - **中英双语**：界面、通知、桌面小组件和系统日历描述随系统语言切换；英文应用名为 **Huiniao**，并支持 Android 13+ 按应用设置语言。
@@ -121,7 +122,7 @@ export JAVA_HOME=/opt/android-studio/jbr
   - `LibraryCodec` / `TimetableStore`：课表库的 JSON 编解码（也是备份格式）与原子写入；负责从旧版 SharedPreferences 迁移。
   - `UiPrefs`：个性化设置，未知值安全回退默认。
 - **仓库**：`TimetableRepository` 是唯一可写入口，`state: StateFlow<AppState>` 供界面、通知、小组件和日历同步读取；编辑经 `edit()` 记录历史并在单线程上持久化。
-- **界面**：Jetpack Compose + Miuix（HyperOS）组件；`ui/timetable/` 为课表工作区（网格、日视图、详情与编辑器）。
+- **界面**：Jetpack Compose + COUI（ColorOS 17）组件；`ui/components/` 提供统一页面骨架、模糊材质与滚动行为，`ui/timetable/` 为课表工作区（网格、日视图、详情与编辑器）。
 
 ### 数据迁移
 
@@ -151,7 +152,8 @@ app/src/main/java/com/irvingwu/huiniaotable/
 │   ├── TimetablesScreen.kt      # 多课表管理
 │   ├── AppearanceScreen.kt      # 外观与显示
 │   ├── SettingsScreen.kt / ClassTimesScreen.kt / HolidaysScreen.kt / WebImportScreen.kt / DebugScreen.kt
-│   └── theme/                   # Miuix 主题（种子色 / 壁纸取色、字号缩放）与课程调色板
+│   ├── components/              # COUI 页面骨架、模糊材质、滚动与列表封装
+│   └── theme/                   # COUI 主题（种子色 / 壁纸取色、字号缩放、材质开关）与课程调色板
 └── widget/                      # 今日课表桌面小组件
 ```
 

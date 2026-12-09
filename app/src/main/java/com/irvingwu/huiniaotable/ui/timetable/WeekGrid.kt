@@ -9,28 +9,27 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
-import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -76,10 +75,9 @@ import com.irvingwu.huiniaotable.ui.icons.AppIcons
 import com.irvingwu.huiniaotable.ui.theme.CourseColors
 import com.irvingwu.huiniaotable.ui.theme.LocalUiPrefs
 import com.irvingwu.huiniaotable.ui.theme.rememberCoursePalette
-import kotlinx.coroutines.delay
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.suqi8.coui.kmp.basic.Icon
+import io.github.suqi8.coui.kmp.basic.Text
+import io.github.suqi8.coui.kmp.theme.COUITheme
 import java.time.LocalDate
 import kotlin.math.floor
 import kotlin.math.roundToInt
@@ -111,7 +109,6 @@ internal fun WeekGrid(
     selection: Set<OccurrenceKey>,
     pending: PendingPlacement?,
     copyModifier: Boolean,
-    scrollState: ScrollState,
     onCourseTap: (Occurrence) -> Unit,
     onCourseLongPress: (Occurrence) -> Unit,
     onMove: (Occurrence, Int, Int, Boolean) -> Unit,
@@ -124,10 +121,9 @@ internal fun WeekGrid(
     val timetable = state.timetable ?: return
     val prefs = LocalUiPrefs.current
     val palette = rememberCoursePalette()
-    val colors = MiuixTheme.colorScheme
+    val colors = COUITheme.colorScheme
     val haptic = LocalHapticFeedback.current
     val density = LocalDensity.current
-    val rowHeight = prefs.density.rowHeightDp.dp
     val occurrences = state.occurrencesInWeek(week)
     val conflicts = remember(occurrences) { conflictsAmong(occurrences) }
     val blocks = remember(occurrences, columns, periods, conflicts) {
@@ -161,9 +157,11 @@ internal fun WeekGrid(
     val onResizeLatest by rememberUpdatedState(onResize)
     val onRejectedLatest by rememberUpdatedState(onRejected)
 
-    BoxWithConstraints(modifier.fillMaxWidth()) {
+    BoxWithConstraints(modifier.fillMaxSize()) {
         if (columns.isEmpty()) return@BoxWithConstraints
         val colWidth = (maxWidth - GutterWidth) / columns.size
+        // 课表不滚动：按剩余高度均分节次，空间不足时自动压缩课程方块。
+        val rowHeight = if (periods > 0) maxHeight / periods else 0.dp
         val colPx = with(density) { colWidth.toPx() }
         val rowPx = with(density) { rowHeight.toPx() }
         val gutterPx = with(density) { GutterWidth.toPx() }
@@ -181,33 +179,13 @@ internal fun WeekGrid(
             return TimetableEdits.fits(currentTimetable, week, column.displayDay, row + 1, occurrence.span, ignore) == null
         }
 
-        // 拖到可视区域上下边缘时自动滚动，长课表在小屏上也能拖到底
-        LaunchedEffect(drag != null) {
-            while (drag != null) {
-                val d = drag ?: break
-                val pointerY = (d.row * rowPx) + d.offset.y + rowPx / 2 - scrollState.value
-                val edge = rowPx * 0.8f
-                val step = when {
-                    pointerY < edge -> -12f
-                    pointerY > scrollState.viewportSize - edge -> 12f
-                    else -> 0f
-                }
-                if (step != 0f) {
-                    val consumed = scrollState.scrollBy(step)
-                    if (consumed != 0f) drag = drag?.copy(offset = d.offset.copy(y = d.offset.y + consumed))
-                }
-                delay(16)
-            }
-        }
-
-        Box(Modifier.fillMaxSize().verticalScroll(scrollState, enabled = drag == null)) {
+        Box(Modifier.fillMaxSize()) {
             Box(
                 Modifier
-                    .fillMaxWidth()
-                    .height(rowHeight * periods)
+                    .fillMaxSize()
                     .testTag("week_grid")
                     .drawBehind {
-                        val line = colors.onSurfaceVariantSummary.copy(alpha = .12f)
+                        val line = colors.labelSecondaryVariant.copy(alpha = .12f)
                         if (todayColumn >= 0) {
                             drawRect(colors.primary.copy(alpha = .05f), Offset(gutterPx + colPx * todayColumn, 0f), Size(colPx, size.height))
                         }
@@ -216,7 +194,7 @@ internal fun WeekGrid(
                         }
                         for (row in 1 until periods) {
                             val thick = row == lunchAfter
-                            drawLine(if (thick) colors.onSurfaceVariantSummary.copy(alpha = .28f) else line, Offset(0f, row * rowPx),
+                            drawLine(if (thick) colors.labelSecondaryVariant.copy(alpha = .28f) else line, Offset(0f, row * rowPx),
                                 Offset(size.width, row * rowPx), strokeWidth = if (thick) 2.dp.toPx() else 1f)
                         }
                         pendingTargets.forEach { (col, row) ->
@@ -244,10 +222,10 @@ internal fun WeekGrid(
                         verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        Text((row + 1).toString(), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = colors.onSurfaceContainer)
-                        if (prefs.showPeriodTimes) times.getOrNull(row)?.let {
+                        Text((row + 1).toString(), fontSize = if (rowHeight < 34.dp) 10.sp else 12.sp, fontWeight = FontWeight.SemiBold, color = colors.labelPrimary)
+                        if (prefs.showPeriodTimes && rowHeight >= 44.dp) times.getOrNull(row)?.let {
                             Text(prefs.timeFormat.format(it).replace(" ", "\n"), fontSize = 9.sp, lineHeight = 10.sp,
-                                color = colors.onSurfaceVariantSummary, maxLines = 2)
+                                color = colors.labelSecondaryVariant, maxLines = 2)
                         }
                     }
                 }
@@ -402,12 +380,12 @@ internal fun CourseCard(
     showTeacher: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val colors = MiuixTheme.colorScheme
+    val colors = COUITheme.colorScheme
     val shape = RoundedCornerShape(8.dp)
     val background = when (style) {
         CardStyle.Filled -> tint.container
         CardStyle.Tinted -> tint.container.copy(alpha = .55f)
-        CardStyle.Outlined -> colors.surface
+        CardStyle.Outlined -> colors.backgroundWithCard
     }
     val border = when {
         selected -> colors.primary
@@ -424,9 +402,16 @@ internal fun CourseCard(
             val textColor = if (style == CardStyle.Outlined) tint.accent else tint.onContainer
             Text(occurrence.course.name, fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.SemiBold, color = textColor,
                 maxLines = when { height < 52.dp -> 2; height >= 110.dp -> 5; else -> 3 }, overflow = TextOverflow.Ellipsis)
-            val details = listOfNotNull(occurrence.course.room?.takeIf { showRoom }, occurrence.course.teacher?.takeIf { showTeacher })
-            if (height >= 48.dp) details.forEach {
-                Text(it, fontSize = 10.sp, lineHeight = 13.sp, color = textColor.copy(alpha = .85f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            val details = listOfNotNull(
+                occurrence.course.room?.takeIf { showRoom }?.let { AppIcons.LocationOn to it },
+                occurrence.course.teacher?.takeIf { showTeacher }?.let { AppIcons.Person to it },
+            )
+            if (height >= 48.dp) details.forEach { (icon, text) ->
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Icon(icon, null, Modifier.size(9.dp), tint = textColor.copy(alpha = .7f))
+                    Text(text, fontSize = 9.sp, lineHeight = 12.sp, color = textColor.copy(alpha = .85f),
+                        maxLines = if (height >= 64.dp) 2 else 1, overflow = TextOverflow.Ellipsis)
+                }
             }
         }
         if (occurrence.moved || conflict) {

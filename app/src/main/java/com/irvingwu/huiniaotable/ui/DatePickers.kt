@@ -13,11 +13,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.irvingwu.huiniaotable.t
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.NumberPicker
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowDialog
+import com.irvingwu.huiniaotable.ui.components.HuiniaoDialog
+import io.github.suqi8.coui.kmp.basic.NumberPicker
+import io.github.suqi8.coui.kmp.layout.DialogButtonBar
+import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
+import io.github.suqi8.coui.kmp.theme.COUITheme
 import java.time.LocalDate
 
 @Composable
@@ -30,21 +30,20 @@ fun PickDateDialog(
     var date by rememberSaveable { mutableStateOf(current ?: LocalDate.now()) }
     var visible by remember { mutableStateOf(true) }
     var confirm by remember { mutableStateOf(false) }
-    WindowDialog(show = visible, title = title, onDismissRequest = { visible = false }, onDismissFinished = {
+    HuiniaoDialog(show = visible, title = title, onDismissRequest = { visible = false }, onDismissFinished = {
         if (confirm) onConfirm(date) else onDismiss()
     }) {
-        Row(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 18.dp)) {
             NumberPicker(date.year, { date = date.withYear(it) }, Modifier.weight(1.35f), range = 1..9999,
-                label = { t("${it}年", it.toString()) }, visibleItemCount = 3, textStyle = MiuixTheme.textStyles.title3)
+                label = { t("${it}年", it.toString()) }, visibleItemCount = 3, textStyle = COUITheme.textStyles.headlineM)
             NumberPicker(date.monthValue, { date = date.withMonth(it) }, Modifier.weight(1f), range = 1..12,
-                label = { t("${it}月", it.toString()) }, visibleItemCount = 3, textStyle = MiuixTheme.textStyles.title3)
+                label = { t("${it}月", it.toString()) }, visibleItemCount = 3, textStyle = COUITheme.textStyles.headlineM)
             NumberPicker(date.dayOfMonth, { date = date.withDayOfMonth(it) }, Modifier.weight(1f), range = 1..date.lengthOfMonth(),
-                label = { t("${it}日", it.toString()) }, visibleItemCount = 3, textStyle = MiuixTheme.textStyles.title3)
+                label = { t("${it}日", it.toString()) }, visibleItemCount = 3, textStyle = COUITheme.textStyles.headlineM)
         }
-        Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextButton(text = t("取消", "Cancel"), onClick = { visible = false }, modifier = Modifier.weight(1f))
-            TextButton(text = t("确定", "OK"), onClick = { confirm = true; visible = false },
-                colors = ButtonDefaults.textButtonColorsPrimary(), modifier = Modifier.weight(1f))
-        }
+        DialogButtonBar(
+            negative = DialogButtonBarAction(text = t("取消", "Cancel"), onClick = { visible = false }),
+            positive = DialogButtonBarAction(text = t("确定", "OK"), recommended = true, onClick = { confirm = true; visible = false }),
+        )
     }
 }

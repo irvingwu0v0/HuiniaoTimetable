@@ -1,22 +1,20 @@
 package com.irvingwu.huiniaotable.ui.timetable
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -28,16 +26,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.irvingwu.huiniaotable.data.AppState
 import com.irvingwu.huiniaotable.data.ClassTimes
 import com.irvingwu.huiniaotable.data.Course
@@ -52,19 +44,33 @@ import com.irvingwu.huiniaotable.data.weekdayName
 import com.irvingwu.huiniaotable.data.weekdayShortName
 import com.irvingwu.huiniaotable.t
 import com.irvingwu.huiniaotable.ui.PreferenceIcon
+import com.irvingwu.huiniaotable.ui.components.HuiniaoBottomSheet
+import com.irvingwu.huiniaotable.ui.components.HuiniaoDialog
 import com.irvingwu.huiniaotable.ui.icons.AppIcons
 import com.irvingwu.huiniaotable.ui.theme.COURSE_COLOR_CHOICES
-import com.irvingwu.huiniaotable.ui.theme.LocalUiPrefs
 import com.irvingwu.huiniaotable.ui.theme.rememberCoursePalette
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.theme.MiuixTheme
-import top.yukonga.miuix.kmp.window.WindowBottomSheet
-import top.yukonga.miuix.kmp.window.WindowDialog
+import io.github.suqi8.coui.kmp.basic.BasicComponent
+import io.github.suqi8.coui.kmp.basic.BasicComponentDefaults
+import io.github.suqi8.coui.kmp.basic.ButtonDefaults
+import io.github.suqi8.coui.kmp.basic.Card
+import io.github.suqi8.coui.kmp.basic.CardListGroup
+import io.github.suqi8.coui.kmp.basic.Chip
+import io.github.suqi8.coui.kmp.basic.ColorSwatchPicker
+import io.github.suqi8.coui.kmp.basic.Icon
+import io.github.suqi8.coui.kmp.basic.IconButton
+import io.github.suqi8.coui.kmp.basic.Stepper
+import io.github.suqi8.coui.kmp.basic.SmallTitle
+import io.github.suqi8.coui.kmp.basic.Text
+import io.github.suqi8.coui.kmp.basic.TextButton
+import io.github.suqi8.coui.kmp.basic.TextField
+import io.github.suqi8.coui.kmp.basic.TopTips
+import io.github.suqi8.coui.kmp.basic.TopTipsDefaults
+import io.github.suqi8.coui.kmp.layout.DialogButtonBar
+import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
+import io.github.suqi8.coui.kmp.preference.ArrowPreference
+import io.github.suqi8.coui.kmp.preference.PreferenceCategory
+import io.github.suqi8.coui.kmp.preference.PreferenceCategoryMarginStartType
+import io.github.suqi8.coui.kmp.theme.COUITheme
 
 /** 课程详情里可执行的操作。 */
 internal sealed interface DetailAction {
@@ -99,46 +105,183 @@ internal fun OccurrenceDetailSheet(
         visible = false
     }
 
-    WindowBottomSheet(
+    HuiniaoBottomSheet(
         show = visible,
         title = course.name,
+        startAction = {
+            IconButton(onClick = { visible = false }) { Icon(AppIcons.Close, t("关闭", "Close")) }
+        },
         onDismissRequest = { visible = false },
         onDismissFinished = { pendingAction?.let(onAction); onDismiss() },
     ) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).testTag("course_detail"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(
+            Modifier.fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 12.dp)
+                .verticalScroll(rememberScrollState())
+                .testTag("course_detail"),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
             val time = ClassTimes.timeTextFor(occurrence.startSlot, occurrence.endSlot, state.schemeFor(course))
-            Text(listOfNotNull(t("第${occurrence.week}周", "Week ${occurrence.week}"), weekdayName(occurrence.day),
-                t("第${occurrence.startSlot}-${occurrence.endSlot}节", "Periods ${occurrence.startSlot}–${occurrence.endSlot}"),
-                time.ifBlank { null }).joinToString(" · "), fontWeight = FontWeight.Medium)
-            if (occurrence.moved) Text(
-                t("本次已调整，原为第${occurrence.originWeek}周${weekdayName(course.dayOfWeek)}第${course.startSlot}-${course.endSlot}节",
-                    "Rescheduled from week ${occurrence.originWeek}, ${weekdayName(course.dayOfWeek)} periods ${course.startSlot}–${course.endSlot}"),
-                color = MiuixTheme.colorScheme.primary, fontSize = 13.sp,
+            TopTips(
+                title = t("第${occurrence.week}周 · ${weekdayName(occurrence.day)}",
+                    "Week ${occurrence.week} · ${weekdayName(occurrence.day)}"),
+                text = listOfNotNull(
+                    t("第${occurrence.startSlot}-${occurrence.endSlot}节", "Periods ${occurrence.startSlot}–${occurrence.endSlot}"),
+                    time.ifBlank { null },
+                    course.weekText,
+                ).joinToString(" · "),
+                modifier = Modifier.fillMaxWidth(),
+                visible = true,
+                startIcon = {
+                    Icon(AppIcons.Schedule, null, Modifier.size(TopTipsDefaults.TitleIconSize), tint = COUITheme.colorScheme.primary)
+                },
             )
-            Text(course.weekText, color = MiuixTheme.colorScheme.onSurfaceVariantSummary, fontSize = 13.sp)
-            course.room?.let { BasicComponent(startAction = { PreferenceIcon(AppIcons.LocationOn) }, title = t("教室", "Room"), summary = it) }
-            course.teacher?.let { BasicComponent(startAction = { PreferenceIcon(AppIcons.Person) }, title = t("教师", "Instructor"), summary = it) }
-            course.classLabel?.let { BasicComponent(startAction = { PreferenceIcon(AppIcons.Groups) }, title = t("教学班", "Class group"), summary = it.cleanClassLabel()) }
-            course.attribute?.let { BasicComponent(startAction = { PreferenceIcon(AppIcons.Class) }, title = t("课程属性", "Course type"), summary = it) }
-            course.note?.let { BasicComponent(startAction = { PreferenceIcon(AppIcons.EventNote) }, title = t("备注", "Note"), summary = it) }
-            BasicComponent(startAction = { PreferenceIcon(AppIcons.Schedule) }, title = t("作息方案", "Period schedule"), summary = state.schemeFor(course).fullLabel)
-
-            ColorChoices(course.color, onPick = { onAction(DetailAction.Recolor(course.id, it)) })
-
-            Text(t("本次", "This class"), fontSize = 13.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(top = 6.dp))
-            ActionRow {
-                SheetAction(t("调到…", "Move…"), Modifier.weight(1f)) { act(DetailAction.MoveTo(occurrence.key)) }
-                if (override != null) SheetAction(t("恢复原位", "Restore"), Modifier.weight(1f)) { act(DetailAction.Restore(occurrence.key)) }
-                else SheetAction(t("本周停课", "Skip week"), Modifier.weight(1f)) { act(DetailAction.Skip(occurrence.key)) }
+            if (occurrence.moved) TopTips(
+                text = t("本次已调整，原为第${occurrence.originWeek}周${weekdayName(course.dayOfWeek)}第${course.startSlot}-${course.endSlot}节",
+                    "Rescheduled from week ${occurrence.originWeek}, ${weekdayName(course.dayOfWeek)} periods ${course.startSlot}–${course.endSlot}"),
+                modifier = Modifier.fillMaxWidth(),
+                visible = true,
+                startIcon = {
+                    Icon(AppIcons.Info, null, Modifier.size(TopTipsDefaults.IconSize), tint = COUITheme.colorScheme.primary)
+                },
+                cornerRadius = 16.dp,
+            )
+            Card(Modifier.fillMaxWidth()) {
+                CardListGroup {
+                    course.room?.let { room ->
+                        item {
+                            BasicComponent(
+                                title = t("教室", "Room"),
+                                summary = room,
+                                startAction = { PreferenceIcon(AppIcons.LocationOn) },
+                            )
+                        }
+                    }
+                    course.teacher?.let { teacher ->
+                        item {
+                            BasicComponent(
+                                title = t("教师", "Instructor"),
+                                summary = teacher,
+                                startAction = { PreferenceIcon(AppIcons.Person) },
+                            )
+                        }
+                    }
+                    course.classLabel?.let { classLabel ->
+                        item {
+                            BasicComponent(
+                                title = t("教学班", "Class group"),
+                                summary = classLabel.cleanClassLabel(),
+                                startAction = { PreferenceIcon(AppIcons.Groups) },
+                            )
+                        }
+                    }
+                    course.attribute?.let { attribute ->
+                        item {
+                            BasicComponent(
+                                title = t("课程属性", "Course type"),
+                                summary = attribute,
+                                startAction = { PreferenceIcon(AppIcons.Class) },
+                            )
+                        }
+                    }
+                    item {
+                        BasicComponent(
+                            title = t("作息方案", "Period schedule"),
+                            summary = state.schemeFor(course).fullLabel,
+                            startAction = { PreferenceIcon(AppIcons.Schedule) },
+                        )
+                    }
+                    course.note?.let { note ->
+                        item {
+                            BasicComponent(
+                                title = t("备注", "Note"),
+                                summary = note,
+                                startAction = { PreferenceIcon(AppIcons.EventNote) },
+                            )
+                        }
+                    }
+                }
             }
-            Text(t("整门课", "Whole course"), fontSize = 13.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
-            ActionRow {
-                SheetAction(t("编辑", "Edit"), Modifier.weight(1f), primary = true) { act(DetailAction.Edit(course)) }
-                SheetAction(t("复制到…", "Copy…"), Modifier.weight(1f)) { act(DetailAction.CopyTo(occurrence.key)) }
+
+            PreferenceCategory(
+                title = t("课程颜色", "Class colour"),
+                marginStartType = PreferenceCategoryMarginStartType.Small,
+            )
+            Card(Modifier.fillMaxWidth()) {
+                ColorChoices(
+                    course.color,
+                    onPick = { onAction(DetailAction.Recolor(course.id, it)) },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                )
             }
-            ActionRow {
-                if (timetable.hasOverrides(course.id)) SheetAction(t("撤销全部调课", "Reset moves"), Modifier.weight(1f)) { act(DetailAction.ResetCourse(course.id)) }
-                SheetAction(t("删除课程", "Delete"), Modifier.weight(1f), danger = true) { confirmDelete = true }
+
+            PreferenceCategory(
+                title = t("本次课", "This class"),
+                marginStartType = PreferenceCategoryMarginStartType.Small,
+            )
+            Card(Modifier.fillMaxWidth()) {
+                CardListGroup {
+                    item {
+                        ArrowPreference(
+                            title = t("调到…", "Move…"),
+                            startAction = { PreferenceIcon(AppIcons.Move) },
+                            onClick = { act(DetailAction.MoveTo(occurrence.key)) },
+                        )
+                    }
+                    item {
+                        if (override != null) {
+                            ArrowPreference(
+                                title = t("恢复原位", "Restore"),
+                                startAction = { PreferenceIcon(AppIcons.RestartAlt) },
+                                onClick = { act(DetailAction.Restore(occurrence.key)) },
+                            )
+                        } else {
+                            ArrowPreference(
+                                title = t("本周停课", "Skip week"),
+                                startAction = { PreferenceIcon(AppIcons.Skip) },
+                                onClick = { act(DetailAction.Skip(occurrence.key)) },
+                            )
+                        }
+                    }
+                }
+            }
+            PreferenceCategory(
+                title = t("整门课", "Whole course"),
+                marginStartType = PreferenceCategoryMarginStartType.Small,
+            )
+            Card(Modifier.fillMaxWidth()) {
+                CardListGroup {
+                    item {
+                        ArrowPreference(
+                            title = t("编辑", "Edit"),
+                            startAction = { PreferenceIcon(AppIcons.Edit) },
+                            onClick = { act(DetailAction.Edit(course)) },
+                        )
+                    }
+                    item {
+                        ArrowPreference(
+                            title = t("复制到…", "Copy…"),
+                            startAction = { PreferenceIcon(AppIcons.ContentCopy) },
+                            onClick = { act(DetailAction.CopyTo(occurrence.key)) },
+                        )
+                    }
+                    if (timetable.hasOverrides(course.id)) item {
+                        ArrowPreference(
+                            title = t("撤销全部调课", "Reset moves"),
+                            startAction = { PreferenceIcon(AppIcons.RestartAlt) },
+                            onClick = { act(DetailAction.ResetCourse(course.id)) },
+                        )
+                    }
+                    item {
+                        ArrowPreference(
+                            title = t("删除课程", "Delete"),
+                            titleColor = BasicComponentDefaults.titleColor(color = COUITheme.colorScheme.red),
+                            startAction = { PreferenceIcon(AppIcons.Delete) },
+                            onClick = { confirmDelete = true },
+                        )
+                    }
+                }
             }
             Spacer(Modifier.size(8.dp))
         }
@@ -153,58 +296,35 @@ internal fun OccurrenceDetailSheet(
     )
 }
 
-@Composable
-private fun ActionRow(content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) =
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), content = content)
-
-@Composable
-private fun SheetAction(text: String, modifier: Modifier, primary: Boolean = false, danger: Boolean = false, onClick: () -> Unit) {
-    TextButton(
-        text = text, onClick = onClick, modifier = modifier,
-        colors = when {
-            primary -> ButtonDefaults.textButtonColorsPrimary()
-            danger -> ButtonDefaults.textButtonColors(textColor = MiuixTheme.colorScheme.error)
-            else -> ButtonDefaults.textButtonColors()
-        },
-    )
-}
-
 /** 课程颜色：自动（按课程名）+ 12 个色相。 */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun ColorChoices(current: Int?, onPick: (Int?) -> Unit) {
+internal fun ColorChoices(current: Int?, onPick: (Int?) -> Unit, modifier: Modifier = Modifier) {
     val palette = rememberCoursePalette()
-    val colors = MiuixTheme.colorScheme
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 6.dp)) {
-        Swatch(colors.surfaceContainerHigh, current == null, t("自动配色", "Automatic colour"), onClick = { onPick(null) }) {
-            Text("A", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = colors.onSurfaceContainer)
-        }
-        COURSE_COLOR_CHOICES.forEachIndexed { index, argb ->
-            val tone = palette.forCourse(Course("", color = argb))
-            Swatch(tone.container, current == argb, t("颜色 ${index + 1}", "Colour ${index + 1}"), ring = tone.accent, onClick = { onPick(argb) })
-        }
+    val swatches = remember(palette) {
+        COURSE_COLOR_CHOICES.map { argb -> palette.forCourse(Course("", color = argb)).container }
+    }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Chip(
+            selected = current == null,
+            onClick = { onPick(null) },
+            label = t("自动配色", "Automatic colour"),
+        )
+        ColorSwatchPicker(
+            colors = swatches,
+            selectedIndex = COURSE_COLOR_CHOICES.indexOf(current),
+            onSwatchSelected = { index -> onPick(COURSE_COLOR_CHOICES[index]) },
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        )
     }
 }
 
 @Composable
-internal fun Swatch(fill: Color, selected: Boolean, label: String, ring: Color = fill, onClick: () -> Unit, content: @Composable () -> Unit = {}) {
-    val colors = MiuixTheme.colorScheme
-    Box(
-        Modifier.size(32.dp).clip(CircleShape).background(fill)
-            .border(if (selected) 3.dp else 1.dp, if (selected) colors.primary else ring.copy(alpha = .5f), CircleShape)
-            .clickable(role = Role.RadioButton, onClickLabel = label, onClick = onClick)
-            .semantics { contentDescription = label },
-        contentAlignment = Alignment.Center,
-    ) { content() }
-}
-
-@Composable
 internal fun ConfirmDialog(show: Boolean, title: String, message: String, confirm: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    WindowDialog(show = show, title = title, summary = message, onDismissRequest = onDismiss) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            TextButton(text = t("取消", "Cancel"), onClick = onDismiss, modifier = Modifier.weight(1f))
-            TextButton(text = confirm, onClick = onConfirm, modifier = Modifier.weight(1f), colors = ButtonDefaults.textButtonColorsPrimary())
-        }
+    HuiniaoDialog(show = show, title = title, summary = message, onDismissRequest = onDismiss) {
+        DialogButtonBar(
+            negative = DialogButtonBarAction(text = t("取消", "Cancel"), onClick = onDismiss),
+            positive = DialogButtonBarAction(text = confirm, recommended = true, onClick = onConfirm),
+        )
     }
 }
 
@@ -257,57 +377,102 @@ internal fun CourseEditorSheet(
         }
     }
 
-    WindowBottomSheet(
+    HuiniaoBottomSheet(
         show = visible,
         title = if (isNew) t("新建课程", "New class") else t("编辑课程", "Edit class"),
+        startAction = {
+            IconButton(onClick = { visible = false }) { Icon(AppIcons.Close, t("关闭", "Close")) }
+        },
+        endAction = {
+            IconButton(enabled = error == null, onClick = { onSave(draft); visible = false }, modifier = Modifier.testTag("editor_save")) {
+                Icon(AppIcons.Check, t("保存", "Save"))
+            }
+        },
         onDismissRequest = { visible = false },
         onDismissFinished = onDismiss,
     ) {
-        Column(Modifier.fillMaxWidth().heightIn(max = 640.dp).verticalScroll(rememberScrollState()).testTag("course_editor"),
-            verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            TextField(value = name, onValueChange = { name = it.take(80) }, label = t("课程名", "Class name"), singleLine = true,
-                modifier = Modifier.fillMaxWidth().testTag("editor_name"))
-            TextField(value = room, onValueChange = { room = it.take(80) }, label = t("教室", "Room"), singleLine = true, modifier = Modifier.fillMaxWidth())
-            TextField(value = teacher, onValueChange = { teacher = it.take(80) }, label = t("教师", "Instructor"), singleLine = true, modifier = Modifier.fillMaxWidth())
-            TextField(value = attribute, onValueChange = { attribute = it.take(20) }, label = t("课程属性（如必修、选修）", "Course type (e.g. required)"), singleLine = true, modifier = Modifier.fillMaxWidth())
+        Column(
+            Modifier.fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 12.dp)
+                .heightIn(max = 640.dp)
+                .verticalScroll(rememberScrollState())
+                .testTag("course_editor"),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            EditorLabel(t("课程信息", "Class information"))
+            EditorCard {
+                TextField(value = name, onValueChange = { name = it.take(80) }, label = t("课程名", "Class name"), singleLine = true,
+                    useLabelAsPlaceholder = false, modifier = Modifier.fillMaxWidth().testTag("editor_name"))
+                TextField(value = room, onValueChange = { room = it.take(80) }, label = t("教室", "Room"), singleLine = true,
+                    useLabelAsPlaceholder = false, modifier = Modifier.fillMaxWidth())
+                TextField(value = teacher, onValueChange = { teacher = it.take(80) }, label = t("教师", "Instructor"), singleLine = true,
+                    useLabelAsPlaceholder = false, modifier = Modifier.fillMaxWidth())
+                TextField(value = attribute, onValueChange = { attribute = it.take(20) }, label = t("课程属性（如必修、选修）", "Course type (e.g. required)"), singleLine = true,
+                    useLabelAsPlaceholder = false, modifier = Modifier.fillMaxWidth())
+            }
 
-            Label(t("星期", "Day"))
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                (1..7).forEach { d -> Chip(weekdayShortName(d), d == day, Modifier.weight(1f)) { day = d } }
-            }
-            Label(t("节次", "Periods"))
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Stepper(t("开始", "From"), start, 1..periods) { start = it; if (end < it) end = it }
-                Stepper(t("结束", "To"), end, start..Timetable.MAX_PERIODS) { end = it }
-            }
-            Label(t("教学周 · ${formatWeeks(weeks)}", "Weeks · ${formatWeeks(weeks)}"))
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Chip(t("全部", "All"), weeks.size == weekCount, Modifier.weight(1f)) { weeks = (1..weekCount).toList() }
-                Chip(t("单周", "Odd"), weeks.isNotEmpty() && weeks.all { it % 2 == 1 } && weeks.size == (weekCount + 1) / 2, Modifier.weight(1f)) { weeks = (1..weekCount step 2).toList() }
-                Chip(t("双周", "Even"), weeks.isNotEmpty() && weeks.all { it % 2 == 0 } && weeks.size == weekCount / 2, Modifier.weight(1f)) { weeks = (2..weekCount step 2).toList() }
-                Chip(t("清空", "None"), weeks.isEmpty(), Modifier.weight(1f)) { weeks = emptyList() }
-            }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), maxItemsInEachRow = 8) {
-                (1..weekCount).forEach { w ->
-                    Chip(w.toString(), w in weeks, Modifier.width(36.dp)) { weeks = if (w in weeks) weeks - w else weeks + w }
+            EditorLabel(t("星期", "Day"))
+            EditorCard(vertical = false) {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    (1..7).forEach { d ->
+                        Chip(
+                            selected = d == day,
+                            onClick = { day = d },
+                            label = weekdayShortName(d),
+                            modifier = Modifier.weight(1f),
+                            minWidth = 0.dp,
+                            insideMargin = CompactChipMargin,
+                        )
+                    }
                 }
             }
-            Label(t("颜色", "Colour"))
-            ColorChoices(color) { color = it }
-            TextField(value = note, onValueChange = { note = it.take(500) }, label = t("备注", "Note"), modifier = Modifier.fillMaxWidth())
+            EditorLabel(t("节次", "Periods"))
+            EditorCard(vertical = false) {
+                Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                    LabeledStepper(t("开始", "From"), start, 1..periods) { start = it; if (end < it) end = it }
+                    LabeledStepper(t("结束", "To"), end, start..Timetable.MAX_PERIODS) { end = it }
+                }
+            }
+            EditorLabel(t("教学周 · ${formatWeeks(weeks)}", formatWeeks(weeks)))
+            EditorCard {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    PresetChip(t("全部", "All"), weeks.size == weekCount, Modifier.weight(1f)) { weeks = (1..weekCount).toList() }
+                    PresetChip(t("单周", "Odd"), weeks.isNotEmpty() && weeks.all { it % 2 == 1 } && weeks.size == (weekCount + 1) / 2, Modifier.weight(1f)) { weeks = (1..weekCount step 2).toList() }
+                    PresetChip(t("双周", "Even"), weeks.isNotEmpty() && weeks.all { it % 2 == 0 } && weeks.size == weekCount / 2, Modifier.weight(1f)) { weeks = (2..weekCount step 2).toList() }
+                    PresetChip(t("清空", "None"), weeks.isEmpty(), Modifier.weight(1f)) { weeks = emptyList() }
+                }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), maxItemsInEachRow = 8) {
+                    (1..weekCount).forEach { w ->
+                        Chip(
+                            selected = w in weeks,
+                            onClick = { weeks = if (w in weeks) weeks - w else weeks + w },
+                            label = w.toString(),
+                            modifier = Modifier.width(36.dp),
+                            minWidth = 0.dp,
+                            insideMargin = CompactChipMargin,
+                        )
+                    }
+                }
+            }
+            EditorLabel(t("颜色", "Colour"))
+            EditorCard {
+                ColorChoices(color, onPick = { color = it })
+            }
+            EditorLabel(t("备注", "Note"))
+            EditorCard {
+                TextField(value = note, onValueChange = { note = it.take(500) }, label = t("备注", "Note"),
+                    useLabelAsPlaceholder = false, modifier = Modifier.fillMaxWidth())
+            }
 
             if (conflictWeeks.isNotEmpty()) Text(
                 t("与其它课程时间冲突：${formatWeeks(conflictWeeks)}", "Overlaps another class in ${formatWeeks(conflictWeeks).lowercase()}"),
-                color = MiuixTheme.colorScheme.error, fontSize = 13.sp,
+                style = COUITheme.textStyles.bodyS,
+                color = COUITheme.colorScheme.error,
             )
-            error?.let { Text(it, color = MiuixTheme.colorScheme.error, fontSize = 13.sp) }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)) {
-                TextButton(text = t("取消", "Cancel"), onClick = { visible = false }, modifier = Modifier.weight(1f))
-                TextButton(text = t("保存", "Save"), enabled = error == null, modifier = Modifier.weight(1f).testTag("editor_save"),
-                    colors = ButtonDefaults.textButtonColorsPrimary(), onClick = { onSave(draft); visible = false })
-            }
+            error?.let { Text(it, style = COUITheme.textStyles.bodyS, color = COUITheme.colorScheme.error) }
             if (!isNew && onDelete != null) TextButton(text = t("删除课程", "Delete class"), onClick = { confirmDelete = true },
-                modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp), colors = ButtonDefaults.textButtonColors(textColor = MiuixTheme.colorScheme.error))
+                modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp), colors = ButtonDefaults.textButtonColors(textColor = COUITheme.colorScheme.error))
         }
     }
     ConfirmDialog(
@@ -320,64 +485,79 @@ internal fun CourseEditorSheet(
     )
 }
 
+/** 面板内的小标题：使用 COUI 强调色，与下方卡片形成清晰分组。 */
 @Composable
-private fun Label(text: String) =
-    Text(text, fontSize = 13.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.padding(top = 4.dp))
+private fun EditorLabel(text: String) = SmallTitle(
+    text = text,
+    textColor = COUITheme.colorScheme.primary,
+    insideMargin = PaddingValues(0.dp, 8.dp),
+)
 
+/** 面板内的内容卡片：与主页课程详情弹窗保持一致的中性卡片底色。 */
 @Composable
-internal fun Chip(text: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val colors = MiuixTheme.colorScheme
-    Box(
-        modifier.clip(RoundedCornerShape(10.dp))
-            .background(if (selected) colors.primary else colors.surfaceContainerHigh)
-            .clickable(role = Role.Checkbox, onClick = onClick)
-            .semantics { this.selected = selected }
-            .padding(vertical = 8.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(text, fontSize = 13.sp, color = if (selected) colors.onPrimary else colors.onSurfaceContainer, maxLines = 1)
+private fun EditorCard(vertical: Boolean = true, content: @Composable () -> Unit) {
+    Card(Modifier.fillMaxWidth()) {
+        if (vertical) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { content() }
+        } else {
+            Box(Modifier.padding(16.dp)) { content() }
+        }
     }
 }
 
+private val CompactChipMargin = PaddingValues(horizontal = 4.dp)
+
 @Composable
-private fun Stepper(label: String, value: Int, range: IntRange, onChange: (Int) -> Unit) {
-    val colors = MiuixTheme.colorScheme
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(label, fontSize = 13.sp, color = colors.onSurfaceVariantSummary)
-        Spacer(Modifier.width(6.dp))
-        StepButton("−", t("减少$label", "Decrease ${label.lowercase()}"), value > range.first) { onChange(value - 1) }
-        Text(value.toString(), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.width(32.dp),
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-        StepButton("+", t("增加$label", "Increase ${label.lowercase()}"), value < range.last) { onChange(value + 1) }
-    }
+private fun PresetChip(text: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Chip(
+        selected = selected,
+        onClick = onClick,
+        label = text,
+        modifier = modifier,
+        minWidth = 0.dp,
+        insideMargin = CompactChipMargin,
+    )
 }
 
 @Composable
-private fun StepButton(symbol: String, label: String, enabled: Boolean, onClick: () -> Unit) {
-    val colors = MiuixTheme.colorScheme
-    Box(
-        Modifier.size(36.dp).clip(CircleShape).background(colors.surfaceContainerHigh)
-            .clickable(enabled = enabled, onClickLabel = label, role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = label },
-        contentAlignment = Alignment.Center,
-    ) { Text(symbol, fontSize = 18.sp, color = if (enabled) colors.onSurfaceContainer else colors.disabledOnSecondaryVariant) }
+private fun LabeledStepper(label: String, value: Int, range: IntRange, onChange: (Int) -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(label, style = COUITheme.textStyles.bodyS, color = COUITheme.colorScheme.labelSecondaryVariant)
+        Stepper(
+            value = value,
+            onValueChange = onChange,
+            minValue = range.first,
+            maxValue = range.last,
+        )
+    }
 }
 
 /** 选择周次的对话框（调课 / 复制到某周、跳转到某周共用）。 */
 @Composable
 internal fun WeekPickerDialog(show: Boolean, title: String, current: Int, thisWeek: Int, maxWeek: Int, onSelect: (Int) -> Unit, onDismiss: () -> Unit) {
-    WindowDialog(show = show, title = title, onDismissRequest = onDismiss) {
-        Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    HuiniaoDialog(show = show, title = title, onDismissRequest = onDismiss) {
+        Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 18.dp).heightIn(max = 360.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             (1..maxWeek).chunked(5).forEach { group ->
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     group.forEach { week ->
-                        Chip(if (week == thisWeek) "$week·" else week.toString(), week == current, Modifier.weight(1f)) { onSelect(week) }
+                        PresetChip(if (week == thisWeek) "$week·" else week.toString(), week == current, Modifier.weight(1f)) { onSelect(week) }
                     }
                     repeat(5 - group.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
-            Text(t("「·」标记本周", "\"·\" marks this week"), fontSize = 12.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+            TopTips(
+                text = t("带「·」的周次是本周", "The week marked with \"·\" is the current week"),
+                visible = true,
+                startIcon = {
+                    Icon(AppIcons.Info, null, Modifier.size(TopTipsDefaults.IconSize), tint = COUITheme.colorScheme.primary)
+                },
+                cornerRadius = 16.dp,
+            )
         }
+        DialogButtonBar(
+            negative = DialogButtonBarAction(text = t("取消", "Cancel"), onClick = onDismiss),
+            positive = null,
+        )
     }
 }
 

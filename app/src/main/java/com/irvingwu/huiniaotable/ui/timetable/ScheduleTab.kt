@@ -8,10 +8,9 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -19,27 +18,27 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.basic.ArrowRight
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isCtrlPressed
@@ -50,8 +49,6 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.irvingwu.huiniaotable.data.AppState
@@ -69,16 +66,31 @@ import com.irvingwu.huiniaotable.data.conflictsAmong
 import com.irvingwu.huiniaotable.data.weekdayShortName
 import com.irvingwu.huiniaotable.t
 import com.irvingwu.huiniaotable.ui.EmptySchedulePlaceholder
+import com.irvingwu.huiniaotable.ui.components.HuiniaoDialog
+import com.irvingwu.huiniaotable.ui.components.HuiniaoPageScaffold
+import com.irvingwu.huiniaotable.ui.components.HuiniaoTopBarStyle
+import com.irvingwu.huiniaotable.ui.components.pageScroll
 import com.irvingwu.huiniaotable.ui.PickDateDialog
 import com.irvingwu.huiniaotable.ui.icons.AppIcons
 import com.irvingwu.huiniaotable.ui.theme.LocalUiPrefs
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.suqi8.coui.kmp.anim.SinOutEasing
+import io.github.suqi8.coui.kmp.anim.couiSpring
+import io.github.suqi8.coui.kmp.basic.ButtonDefaults
+import io.github.suqi8.coui.kmp.basic.Card
+import io.github.suqi8.coui.kmp.basic.DropdownImpl
+import io.github.suqi8.coui.kmp.basic.DropdownItem
+import io.github.suqi8.coui.kmp.basic.Icon
+import io.github.suqi8.coui.kmp.basic.IconButton
+import io.github.suqi8.coui.kmp.basic.Text
+import io.github.suqi8.coui.kmp.basic.ListPopupColumn
+import io.github.suqi8.coui.kmp.basic.PopupPositionProvider
+import io.github.suqi8.coui.kmp.basic.TextButton
+import io.github.suqi8.coui.kmp.basic.TopTips
+import io.github.suqi8.coui.kmp.basic.TopTipsDefaults
+import io.github.suqi8.coui.kmp.layout.DialogButtonBar
+import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
+import io.github.suqi8.coui.kmp.overlay.OverlayListPopup
+import io.github.suqi8.coui.kmp.theme.COUITheme
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -107,12 +119,23 @@ fun ScheduleTab(state: AppState, onImport: () -> Unit, onOpenTimetables: () -> U
     val prefs = LocalUiPrefs.current
     var editor by remember { mutableStateOf<EditorRequest?>(null) }
     if (timetable == null || timetable.courses.isEmpty()) {
-        EmptySchedulePlaceholder(hasData = false, onImport = onImport,
-            onCreate = { editor = EditorRequest(newCourse(timetable, 1, 1)) })
-        timetable?.let { CourseEditorSheet(it, editor, onDismiss = { editor = null }, onSave = ::saveCourse) }
+        HuiniaoPageScaffold(
+            title = t("课表", "Timetable"),
+            topBarStyle = HuiniaoTopBarStyle.Small,
+            overlayContent = {
+                timetable?.let { CourseEditorSheet(it, editor, onDismiss = { editor = null }, onSave = ::saveCourse) }
+            },
+        ) { pageScope ->
+            EmptySchedulePlaceholder(
+                scope = pageScope,
+                hasData = false,
+                onImport = onImport,
+                onCreate = { editor = EditorRequest(newCourse(timetable, 1, 1)) },
+            )
+        }
         return
     }
-    val colors = MiuixTheme.colorScheme
+    val colors = COUITheme.colorScheme
     val week = state.selectedWeek
     var view by rememberSaveable { mutableStateOf(prefs.defaultView) }
     var selection by remember(week, timetable.id) { mutableStateOf(emptySet<OccurrenceKey>()) }
@@ -123,6 +146,7 @@ fun ScheduleTab(state: AppState, onImport: () -> Unit, onOpenTimetables: () -> U
     var termPicker by rememberSaveable { mutableStateOf(false) }
     var batchColor by remember { mutableStateOf(false) }
     var confirmBatchDelete by remember { mutableStateOf(false) }
+    var showOverflow by remember { mutableStateOf(false) }
     var ctrlHeld by remember { mutableStateOf(false) }
     var lastWeek by remember { mutableIntStateOf(week) }
     val direction = if (week >= lastWeek) 1 else -1
@@ -141,7 +165,10 @@ fun ScheduleTab(state: AppState, onImport: () -> Unit, onOpenTimetables: () -> U
     }
     val scope = prefs.editScope
     val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    LaunchedEffect(Unit) {
+        withFrameNanos { }
+        runCatching { focus.requestFocus() }
+    }
 
     fun selected(): List<Occurrence> = occurrences.filter { it.key in selection }
     fun moveBy(o: Occurrence, dayDelta: Int, slotDelta: Int) {
@@ -189,89 +216,217 @@ fun ScheduleTab(state: AppState, onImport: () -> Unit, onOpenTimetables: () -> U
         true
     }
 
-    Column(Modifier.fillMaxSize().padding(horizontal = 12.dp).focusRequester(focus).focusable().then(keyHandler).testTag("schedule_tab")) {
-        // ---- 顶栏：周次、课表名、撤销 / 重做、视图切换
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Row(Modifier.clip(RoundedCornerShape(10.dp)).clickable { weekPicker = true }.padding(horizontal = 6.dp, vertical = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    Text(t("第 $week 周", "Week $week"), style = MiuixTheme.textStyles.title2, fontWeight = FontWeight.SemiBold)
-                    Icon(MiuixIcons.Basic.ArrowRight, t("选择周次", "Choose week"), Modifier.padding(start = 6.dp).size(10.dp, 16.dp).rotate(90f),
-                        tint = colors.onSurfaceVariantSummary)
-                    if (week == state.currentWeek && !state.needsTermStart) Text(t("本周", "Now"), fontSize = 11.sp, color = colors.onPrimary,
-                        modifier = Modifier.padding(start = 4.dp).clip(RoundedCornerShape(6.dp)).background(colors.primary).padding(horizontal = 6.dp, vertical = 1.dp))
+    // ---- 情境栏：多选 / 待放置 / 冲突 / 开学日期提醒，同一位置按优先级显示
+    val bar = when {
+        pending != null -> "pending"
+        selection.isNotEmpty() -> "selection"
+        state.needsTermStart -> "term"
+        conflicts.isNotEmpty() -> "conflict"
+        else -> "none"
+    }
+
+    HuiniaoPageScaffold(
+        overlayContent = {
+                WeekPickerDialog(weekPicker, t("跳转到", "Go to week"), week, state.currentWeek, state.maxWeek,
+                    onSelect = { TimetableRepository.selectWeek(it); weekPicker = false }, onDismiss = { weekPicker = false })
+                WeekPickerDialog(pickWeekFor != null, if (pickWeekFor?.copy == true) t("复制到哪一周？", "Copy to which week?") else t("调到哪一周？", "Move to which week?"),
+                    week, state.currentWeek, state.maxWeek,
+                    onSelect = { target -> pending = pickWeekFor; pickWeekFor = null; TimetableRepository.selectWeek(target); view = BoardView.Week },
+                    onDismiss = { pickWeekFor = null })
+                if (termPicker) PickDateDialog(title = t("开学日期", "Term start"), current = state.termStart,
+                    onDismiss = { termPicker = false }, onConfirm = { TimetableRepository.setTermStart(it); termPicker = false })
+
+                OccurrenceDetailSheet(state, detailKey?.let { key -> occurrences.firstOrNull { it.key == key } }, onDismiss = { detailKey = null }) { action ->
+                    when (action) {
+                        is DetailAction.Edit -> editor = EditorRequest(action.course)
+                        is DetailAction.MoveTo, is DetailAction.CopyTo -> {
+                            val key = if (action is DetailAction.MoveTo) action.key else (action as DetailAction.CopyTo).key
+                            val o = timetable.occurrence(key) ?: return@OccurrenceDetailSheet
+                            pickWeekFor = PendingPlacement(key, action is DetailAction.CopyTo, o.course.name, o.span)
+                        }
+                        is DetailAction.Skip -> applyEdit(t("第${action.key.originWeek}周停课", "Skip week ${action.key.originWeek}")) { TimetableEdits.cancel(it, listOf(action.key)) }
+                        is DetailAction.Restore -> applyEdit(t("恢复原位", "Restore class")) { TimetableEdits.restore(it, action.key) }
+                        is DetailAction.ResetCourse -> applyEdit(t("撤销该课全部调课", "Reset class moves")) { TimetableEdits.resetCourse(it, action.courseId) }
+                        is DetailAction.Delete -> applyEdit(t("删除课程", "Delete class")) { TimetableEdits.delete(it, listOf(action.courseId)) }
+                        is DetailAction.Recolor -> applyEdit(t("更改颜色", "Change colour"), ) { TimetableEdits.recolor(it, listOf(action.courseId), action.color) }
+                    }
                 }
-                Text(
-                    listOfNotNull(timetable.name, dates.firstOrNull()?.let { "${it.format(MD)} – ${dates.last().format(MD)}" }).joinToString(" · "),
-                    fontSize = 12.sp, color = colors.onSurfaceVariantSummary, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClickLabel = t("管理课表", "Manage timetables"), onClick = onOpenTimetables)
-                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                CourseEditorSheet(timetable, editor, onDismiss = { editor = null }, onSave = ::saveCourse)
+
+                if (batchColor) androidx.compose.runtime.key("batchColor") {
+                    HuiniaoDialog(show = true, title = t("设置颜色", "Set colour"), onDismissRequest = { batchColor = false }) {
+                        Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 18.dp)) {
+                            ColorChoices(null, onPick = { color ->
+                                val ids = selected().map { it.course.id }
+                                applyEdit(t("更改 ${ids.size} 门课的颜色", "Recolour ${ids.size} class(es)")) { TimetableEdits.recolor(it, ids, color) }
+                                batchColor = false
+                                selection = emptySet()
+                            })
+                        }
+                        DialogButtonBar(
+                            negative = DialogButtonBarAction(text = t("取消", "Cancel"), onClick = { batchColor = false }),
+                            positive = null,
+                        )
+                    }
+                }
+                ConfirmDialog(
+                    show = confirmBatchDelete,
+                    title = t("删除选中的课程？", "Delete selected classes?"),
+                    message = t("选中课程在所有周的安排都会删除，可以撤销。", "All weeks of the selected classes will be removed. You can undo this."),
+                    confirm = t("删除", "Delete"),
+                    onConfirm = {
+                        val ids = selected().map { it.course.id }.distinct()
+                        applyEdit(t("删除 ${ids.size} 门课", "Delete ${ids.size} class(es)")) { TimetableEdits.delete(it, ids) }
+                        confirmBatchDelete = false
+                        selection = emptySet()
+                    },
+                    onDismiss = { confirmBatchDelete = false },
                 )
-            }
-            ToolbarIcon(AppIcons.Undo, state.history.undoLabel?.let { t("撤销：$it", "Undo: $it") } ?: t("撤销", "Undo"), state.history.canUndo) { TimetableRepository.undo() }
-            ToolbarIcon(AppIcons.Redo, state.history.redoLabel?.let { t("重做：$it", "Redo: $it") } ?: t("重做", "Redo"), state.history.canRedo) { TimetableRepository.redo() }
+        },
+        modifier = Modifier.focusRequester(focus).focusable().then(keyHandler).testTag("schedule_tab"),
+        title = t("第 $week 周", "Week $week"),
+        subtitle = listOfNotNull(
+            dates.firstOrNull()?.let { "${it.format(MD)} – ${dates.last().format(MD)}" },
+            timetable.name.takeIf { it.isNotBlank() },
+        ).joinToString(" · "),
+        topBarStyle = HuiniaoTopBarStyle.Small,
+        onTitleClick = { weekPicker = true },
+        actions = {
             ToolbarIcon(if (view == BoardView.Week) AppIcons.List else AppIcons.ViewWeek,
                 if (view == BoardView.Week) t("切换到日视图", "Day view") else t("切换到周视图", "Week view"), true) {
                 view = if (view == BoardView.Week) BoardView.Day else BoardView.Week
             }
-        }
-
+            Box {
+                ToolbarIcon(AppIcons.More, t("更多", "More"), true) { showOverflow = true }
+                OverlayListPopup(
+                    show = showOverflow,
+                    alignment = PopupPositionProvider.Align.End,
+                    onDismissRequest = { showOverflow = false },
+                ) {
+                    val items = listOf(
+                        DropdownItem(
+                            text = t("撤销", "Undo"),
+                            enabled = state.history.canUndo,
+                            icon = { modifier -> Icon(AppIcons.Undo, null, modifier) },
+                            summary = state.history.undoLabel,
+                        ),
+                        DropdownItem(
+                            text = t("重做", "Redo"),
+                            enabled = state.history.canRedo,
+                            icon = { modifier -> Icon(AppIcons.Redo, null, modifier) },
+                            summary = state.history.redoLabel,
+                        ),
+                        DropdownItem(
+                            text = t("管理课表", "Manage timetables"),
+                            icon = { modifier -> Icon(AppIcons.Settings, null, modifier) },
+                        ),
+                    )
+                    ListPopupColumn {
+                        items.forEachIndexed { index, item ->
+                            DropdownImpl(
+                                item = item,
+                                optionSize = items.size,
+                                isSelected = false,
+                                index = index,
+                                onSelectedIndexChange = {
+                                    showOverflow = false
+                                    when (index) {
+                                        0 -> TimetableRepository.undo()
+                                        1 -> TimetableRepository.redo()
+                                        else -> onOpenTimetables()
+                                    }
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        topBarBottomContent = {},
+    ) { pageScope ->
+    Column(Modifier.pageScroll(pageScope).padding(pageScope.contentPadding).padding(horizontal = 16.dp)) {
         // ---- 情境栏：多选 / 待放置 / 冲突 / 开学日期提醒，同一位置按优先级显示
-        val bar = when {
-            pending != null -> "pending"
-            selection.isNotEmpty() -> "selection"
-            state.needsTermStart -> "term"
-            week != state.currentWeek -> "back"
-            conflicts.isNotEmpty() -> "conflict"
-            else -> "none"
-        }
-        AnimatedContent(bar, transitionSpec = { fadeIn(tween(150)) togetherWith fadeOut(tween(100)) }, label = "ContextBar") { mode ->
+        AnimatedContent(
+            bar,
+            transitionSpec = {
+                fadeIn(couiSpring(0.3f, 0.1f)) togetherWith fadeOut(tween(120, easing = SinOutEasing))
+            },
+            label = "ContextBar",
+        ) { mode ->
             when (mode) {
-                "pending" -> ContextBar(
-                    if (pending?.copy == true) t("点选位置放置《${pending?.name}》副本，可先翻到其它周", "Tap a slot for the copy of ${pending?.name}. You can switch weeks first.")
+                "pending" -> ContextTip(
+                    icon = AppIcons.Move,
+                    text = if (pending?.copy == true) t("点选位置放置《${pending?.name}》副本，可先翻到其它周", "Tap a slot for the copy of ${pending?.name}. You can switch weeks first.")
                     else t("点选位置放置《${pending?.name}》，可先翻到其它周", "Tap a slot for ${pending?.name}. You can switch weeks first."),
-                ) { TextButton(text = t("取消", "Cancel"), onClick = { pending = null }) }
-                "selection" -> ContextBar(t("已选 ${selection.size} 节", "${selection.size} selected")) {
+                    onClose = { pending = null },
+                )
+                "selection" -> ContextBar(
+                    icon = AppIcons.SelectAll,
+                    text = t("已选 ${selection.size} 节", "${selection.size} selected"),
+                ) {
                     ToolbarIcon(AppIcons.Palette, t("设置颜色", "Set colour"), true) { batchColor = true }
                     ToolbarIcon(if (scope == EditScope.ThisWeek) AppIcons.Skip else AppIcons.Delete,
                         if (scope == EditScope.ThisWeek) t("本周停课", "Skip this week") else t("删除课程", "Delete classes"), true) { deleteSelection() }
                     ToolbarIcon(AppIcons.Close, t("取消选择", "Clear selection"), true) { selection = emptySet() }
                 }
-                "term" -> ContextBar(t("设置开学日期后显示日期和当前周", "Set the term start to show dates and the current week")) {
-                    TextButton(text = t("设置", "Set"), onClick = { termPicker = true }, colors = ButtonDefaults.textButtonColorsPrimary())
-                }
-                "back" -> ContextBar(if (week < state.currentWeek) t("正在查看过去的周", "Viewing a past week") else t("正在查看以后的周", "Viewing a later week")) {
-                    TextButton(text = t("回到本周", "This week"), onClick = { TimetableRepository.backToCurrentWeek() })
-                }
-                "conflict" -> ContextBar(t("本周有 ${conflicts.size} 节课时间冲突（红点）", "${conflicts.size} classes overlap this week (red dot)"), warning = true) {}
-                else -> Spacer(Modifier.fillMaxWidth())
+                "term" -> ContextTip(
+                    icon = AppIcons.DateRange,
+                    text = t("设置开学日期后显示日期和当前周", "Set the term start to show dates and the current week"),
+                    actionText = t("设置", "Set"),
+                    onAction = { termPicker = true },
+                )
+                "conflict" -> ContextTip(
+                    warning = true,
+                    icon = AppIcons.WarningAmber,
+                    text = t("本周有 ${conflicts.size} 节课时间冲突（红点）", "${conflicts.size} classes overlap this week (red dot)"),
+                )
+                else -> Spacer(Modifier.height(0.dp))
             }
         }
-
         // ---- 主体：滑动翻周，切换周时左右过渡
+        // 手势协程不随周次重组重建；边缘区域排除系统返回手势，避免翻周时被当成系统返回而退出。
+        val gestureWeek by rememberUpdatedState(week)
+        val gestureMaxWeek by rememberUpdatedState(state.maxWeek)
+        Box(
+            Modifier.weight(1f)
+                .systemGestureExclusion()
+                .pointerInput(Unit) {
+                    var distance = 0f
+                    detectHorizontalDragGestures(
+                        onDragStart = { distance = 0f },
+                        onDragEnd = {
+                            if (kotlin.math.abs(distance) >= 64.dp.toPx()) {
+                                val target = (gestureWeek + if (distance < 0) 1 else -1).coerceIn(1, gestureMaxWeek)
+                                if (target != gestureWeek) TimetableRepository.selectWeek(target)
+                            }
+                        },
+                    ) { change, delta ->
+                        change.consume()
+                        distance += delta
+                    }
+                },
+        ) {
         AnimatedContent(
             targetState = Triple(week, view, columns.size),
             transitionSpec = {
-                if (initialState.second != targetState.second) fadeIn(tween(200)) togetherWith fadeOut(tween(120))
-                else (slideInHorizontally(tween(260)) { direction * it / 4 } + fadeIn(tween(200))) togetherWith
-                    (slideOutHorizontally(tween(200)) { -direction * it / 4 } + fadeOut(tween(140)))
+                if (initialState.second != targetState.second) {
+                    fadeIn(couiSpring(0.3f)) togetherWith fadeOut(tween(120, easing = SinOutEasing))
+                } else {
+                    (slideInHorizontally(couiSpring(0.36f, 0.08f)) { direction * it / 4 } + fadeIn(tween(200, easing = SinOutEasing))) togetherWith
+                        (slideOutHorizontally(couiSpring(0.3f)) { -direction * it / 4 } + fadeOut(tween(140, easing = SinOutEasing)))
+                }
             },
-            modifier = Modifier.weight(1f).pointerInput(week, state.maxWeek) {
-                var distance = 0f
-                detectHorizontalDragGestures(onDragStart = { distance = 0f }, onDragEnd = {
-                    if (kotlin.math.abs(distance) >= 64.dp.toPx()) TimetableRepository.selectWeek(week + if (distance < 0) 1 else -1)
-                }) { change, delta -> change.consume(); distance += delta }
-            },
+            modifier = Modifier.fillMaxSize(),
             label = "WeekTransition",
         ) { (shownWeek, shownView, _) ->
             if (shownView == BoardView.Day) {
                 DayAgenda(state, shownWeek, columns, dayIndex.coerceIn(0, (columns.size - 1).coerceAtLeast(0)), { dayIndex = it },
                     onCourseTap = { detailKey = it.key }, modifier = Modifier.padding(top = 4.dp))
-            } else Card(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp), insideMargin = PaddingValues(start = 2.dp, end = 4.dp, bottom = 4.dp)) {
+            } else Card(Modifier.fillMaxSize().padding(top = 4.dp, bottom = 8.dp), insideMargin = PaddingValues(start = 2.dp, end = 4.dp, bottom = 4.dp)) {
                 DayHeader(state, shownWeek, columns)
                 WeekGrid(
                     state = state, week = shownWeek, columns = columns, periods = periods, selection = selection, pending = pending,
-                    copyModifier = ctrlHeld, scrollState = rememberScrollState(),
+                    copyModifier = ctrlHeld,
                     onCourseTap = { o ->
                         if (selection.isNotEmpty()) selection = if (o.key in selection) selection - o.key else selection + o.key
                         else detailKey = o.key
@@ -293,62 +448,14 @@ fun ScheduleTab(state: AppState, onImport: () -> Unit, onOpenTimetables: () -> U
                         if (ok) pending = null
                     },
                     onRejected = { TimetableRepository.notify(rejectionText(it)) },
-                    modifier = Modifier.weight(1f, fill = false),
+                    modifier = Modifier.weight(1f),
                 )
             }
         }
-    }
-
-    // ---- 弹窗与底部面板
-    WeekPickerDialog(weekPicker, t("跳转到", "Go to week"), week, state.currentWeek, state.maxWeek,
-        onSelect = { TimetableRepository.selectWeek(it); weekPicker = false }, onDismiss = { weekPicker = false })
-    WeekPickerDialog(pickWeekFor != null, if (pickWeekFor?.copy == true) t("复制到哪一周？", "Copy to which week?") else t("调到哪一周？", "Move to which week?"),
-        week, state.currentWeek, state.maxWeek,
-        onSelect = { target -> pending = pickWeekFor; pickWeekFor = null; TimetableRepository.selectWeek(target); view = BoardView.Week },
-        onDismiss = { pickWeekFor = null })
-    if (termPicker) PickDateDialog(title = t("开学日期", "Term start"), current = state.termStart,
-        onDismiss = { termPicker = false }, onConfirm = { TimetableRepository.setTermStart(it); termPicker = false })
-
-    OccurrenceDetailSheet(state, detailKey?.let { key -> occurrences.firstOrNull { it.key == key } }, onDismiss = { detailKey = null }) { action ->
-        when (action) {
-            is DetailAction.Edit -> editor = EditorRequest(action.course)
-            is DetailAction.MoveTo, is DetailAction.CopyTo -> {
-                val key = if (action is DetailAction.MoveTo) action.key else (action as DetailAction.CopyTo).key
-                val o = timetable.occurrence(key) ?: return@OccurrenceDetailSheet
-                pickWeekFor = PendingPlacement(key, action is DetailAction.CopyTo, o.course.name, o.span)
-            }
-            is DetailAction.Skip -> applyEdit(t("第${action.key.originWeek}周停课", "Skip week ${action.key.originWeek}")) { TimetableEdits.cancel(it, listOf(action.key)) }
-            is DetailAction.Restore -> applyEdit(t("恢复原位", "Restore class")) { TimetableEdits.restore(it, action.key) }
-            is DetailAction.ResetCourse -> applyEdit(t("撤销该课全部调课", "Reset class moves")) { TimetableEdits.resetCourse(it, action.courseId) }
-            is DetailAction.Delete -> applyEdit(t("删除课程", "Delete class")) { TimetableEdits.delete(it, listOf(action.courseId)) }
-            is DetailAction.Recolor -> applyEdit(t("更改颜色", "Change colour"), ) { TimetableEdits.recolor(it, listOf(action.courseId), action.color) }
         }
     }
-    CourseEditorSheet(timetable, editor, onDismiss = { editor = null }, onSave = ::saveCourse)
-
-    if (batchColor) androidx.compose.runtime.key("batchColor") {
-        top.yukonga.miuix.kmp.window.WindowDialog(show = true, title = t("设置颜色", "Set colour"), onDismissRequest = { batchColor = false }) {
-            ColorChoices(null) { color ->
-                val ids = selected().map { it.course.id }
-                applyEdit(t("更改 ${ids.size} 门课的颜色", "Recolour ${ids.size} class(es)")) { TimetableEdits.recolor(it, ids, color) }
-                batchColor = false
-                selection = emptySet()
-            }
-        }
     }
-    ConfirmDialog(
-        show = confirmBatchDelete,
-        title = t("删除选中的课程？", "Delete selected classes?"),
-        message = t("选中课程在所有周的安排都会删除，可以撤销。", "All weeks of the selected classes will be removed. You can undo this."),
-        confirm = t("删除", "Delete"),
-        onConfirm = {
-            val ids = selected().map { it.course.id }.distinct()
-            applyEdit(t("删除 ${ids.size} 门课", "Delete ${ids.size} class(es)")) { TimetableEdits.delete(it, ids) }
-            confirmBatchDelete = false
-            selection = emptySet()
-        },
-        onDismiss = { confirmBatchDelete = false },
-    )
+
 }
 
 private val MD: DateTimeFormatter = DateTimeFormatter.ofPattern("M/d")
@@ -369,27 +476,85 @@ internal fun saveCourse(course: Course) {
 private fun ToolbarIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, enabled: Boolean, onClick: () -> Unit) {
     IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(40.dp)) {
         Icon(icon, label, Modifier.size(22.dp),
-            tint = if (enabled) MiuixTheme.colorScheme.onSurfaceContainer else MiuixTheme.colorScheme.disabledOnSecondaryVariant)
+            tint = if (enabled) COUITheme.colorScheme.labelPrimary else COUITheme.colorScheme.disabledNeutral)
     }
 }
 
 @Composable
-private fun ContextBar(text: String, warning: Boolean = false, actions: @Composable () -> Unit) {
-    val colors = MiuixTheme.colorScheme
-    Row(
-        Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(12.dp))
-            .background(if (warning) colors.error.copy(alpha = .10f) else colors.primary.copy(alpha = .08f))
-            .padding(start = 12.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
+private fun ContextTip(
+    text: String,
+    icon: ImageVector,
+    warning: Boolean = false,
+    actionText: String? = null,
+    onAction: (() -> Unit)? = null,
+    onClose: (() -> Unit)? = null,
+) {
+    val colors = COUITheme.colorScheme
+    val shape = RoundedCornerShape(22.dp)
+    Box(
+        Modifier.fillMaxWidth()
+            .padding(bottom = 8.dp)
+            .clip(shape),
     ) {
-        Text(text, fontSize = 13.sp, color = if (warning) colors.error else colors.onSurfaceContainer, modifier = Modifier.weight(1f).padding(vertical = 8.dp))
-        actions()
+        TopTips(
+            text = text,
+            visible = true,
+            startIcon = {
+                Icon(icon, null, Modifier.size(TopTipsDefaults.IconSize), tint = if (warning) colors.red else colors.labelPrimary)
+            },
+            actionText = actionText,
+            onAction = onAction,
+            onClose = onClose,
+            cornerRadius = 22.dp,
+            colors = TopTipsDefaults.topTipsColors(
+                containerColor = when {
+                    warning -> colors.containerRed
+                    else -> colors.container4
+                },
+                contentColor = if (warning) colors.red else colors.labelSecondary,
+                actionColor = colors.primary,
+                actionContentColor = colors.onPrimary,
+            ),
+        )
+    }
+}
+
+@Composable
+private fun ContextBar(
+    text: String,
+    icon: ImageVector? = null,
+    actions: @Composable () -> Unit,
+) {
+    val colors = COUITheme.colorScheme
+    val shape = RoundedCornerShape(22.dp)
+    Box(
+        Modifier.fillMaxWidth()
+            .padding(bottom = 8.dp)
+            .clip(shape)
+            .background(colors.container4),
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (icon != null) {
+                Icon(icon, null, Modifier.size(20.dp), tint = colors.labelPrimary)
+                Spacer(Modifier.width(10.dp))
+            }
+            Text(
+                text,
+                style = COUITheme.textStyles.bodyM,
+                color = colors.labelPrimary,
+                modifier = Modifier.weight(1f).padding(top = 8.dp, bottom = 8.dp, end = 4.dp),
+            )
+            actions()
+        }
     }
 }
 
 @Composable
 private fun DayHeader(state: AppState, week: Int, columns: List<BoardColumn>) {
-    val colors = MiuixTheme.colorScheme
+    val colors = COUITheme.colorScheme
     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
         Spacer(Modifier.width(GutterWidth))
         columns.forEach { column ->
@@ -399,9 +564,9 @@ private fun DayHeader(state: AppState, week: Int, columns: List<BoardColumn>) {
             val makeup = date?.let { state.makeupLabelFor(it, week) }
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(Modifier.size(28.dp).then(if (today) Modifier.background(colors.primary, RoundedCornerShape(14.dp)) else Modifier), contentAlignment = Alignment.Center) {
-                    Text(weekdayShortName(column.day), style = MiuixTheme.textStyles.subtitle, color = if (today) colors.onPrimary else colors.onSurfaceContainer)
+                    Text(weekdayShortName(column.day), style = COUITheme.textStyles.buttonM, color = if (today) colors.onPrimary else colors.labelPrimary)
                 }
-                date?.let { Text("${it.monthValue}/${it.dayOfMonth}", fontSize = 11.sp, color = if (today) colors.primary else colors.onSurfaceVariantSummary) }
+                date?.let { Text("${it.monthValue}/${it.dayOfMonth}", fontSize = 11.sp, color = if (today) colors.primary else colors.labelSecondaryVariant) }
                 if (holiday != null) Text(makeup ?: if (holiday.isOffDay) t("休", "Off") else t("班", "Work"), fontSize = 10.sp, color = colors.primary)
             }
         }

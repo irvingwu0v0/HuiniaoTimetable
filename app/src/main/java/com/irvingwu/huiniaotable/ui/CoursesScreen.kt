@@ -1,16 +1,11 @@
 package com.irvingwu.huiniaotable.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -18,7 +13,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -27,24 +21,26 @@ import com.irvingwu.huiniaotable.data.Course
 import com.irvingwu.huiniaotable.data.TimetableEdits
 import com.irvingwu.huiniaotable.data.weekdayName
 import com.irvingwu.huiniaotable.t
+import com.irvingwu.huiniaotable.ui.components.HuiniaoPageList
+import com.irvingwu.huiniaotable.ui.components.HuiniaoPageScope
+import com.irvingwu.huiniaotable.ui.components.HuiniaoPageScaffold
+import com.irvingwu.huiniaotable.ui.components.HuiniaoTopBarStyle
 import com.irvingwu.huiniaotable.ui.icons.AppIcons
 import com.irvingwu.huiniaotable.ui.theme.rememberCoursePalette
 import com.irvingwu.huiniaotable.ui.timetable.ConfirmDialog
 import com.irvingwu.huiniaotable.ui.timetable.CourseEditorSheet
 import com.irvingwu.huiniaotable.ui.timetable.EditorRequest
 import com.irvingwu.huiniaotable.ui.timetable.applyEdit
-import com.irvingwu.huiniaotable.ui.timetable.changeSummary
 import com.irvingwu.huiniaotable.ui.timetable.saveCourse
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.InputField
-import top.yukonga.miuix.kmp.basic.SearchBar
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.suqi8.coui.kmp.basic.Card
+import io.github.suqi8.coui.kmp.basic.CardListGroup
+import io.github.suqi8.coui.kmp.basic.Icon
+import io.github.suqi8.coui.kmp.basic.IconButton
+import io.github.suqi8.coui.kmp.basic.TextButton
+import io.github.suqi8.coui.kmp.basic.TopAppBarSearchBar
+import io.github.suqi8.coui.kmp.basic.rememberTopAppBarSearchState
+import io.github.suqi8.coui.kmp.preference.ArrowPreference
+import io.github.suqi8.coui.kmp.preference.PreferenceCategory
 
 /** 课程页：搜索（课程名 / 教师 / 教室）、按星期分组、手动添加与编辑、撤销全部调课。 */
 @Composable
@@ -55,11 +51,24 @@ fun CoursesContent(
     val timetable = state.timetable
     var editor by remember { mutableStateOf<EditorRequest?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
+    var searching by rememberSaveable { mutableStateOf(false) }
     var confirmReset by remember { mutableStateOf(false) }
     val schedule = timetable?.schedule
     if (timetable == null || schedule == null || (schedule.courses.isEmpty() && schedule.unscheduled.isEmpty())) {
-        EmptySchedulePlaceholder(hasData = false, onImport = onRefresh, onCreate = { editor = EditorRequest(blankCourse()) })
-        timetable?.let { CourseEditorSheet(it, editor, onDismiss = { editor = null }, onSave = ::saveCourse) }
+        HuiniaoPageScaffold(
+            title = t("课程", "Courses"),
+            topBarStyle = HuiniaoTopBarStyle.Large,
+            overlayContent = {
+                timetable?.let { CourseEditorSheet(it, editor, onDismiss = { editor = null }, onSave = ::saveCourse) }
+            },
+        ) { scope ->
+            EmptySchedulePlaceholder(
+                scope = scope,
+                hasData = false,
+                onImport = onRefresh,
+                onCreate = { editor = EditorRequest(blankCourse()) },
+            )
+        }
         return
     }
     val palette = rememberCoursePalette()
@@ -71,74 +80,126 @@ fun CoursesContent(
     }
     val days = remember(matches) { matches.groupBy { it.dayOfWeek }.toSortedMap() }
     val unscheduled = schedule.unscheduled.filter { needle.isEmpty() || it.name.contains(needle, ignoreCase = true) }
+    val searchState = rememberTopAppBarSearchState(active = searching)
 
-    LazyColumn(Modifier.fillMaxSize().testTag("courses_list"), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp)) {
-        item {
-            SearchBar(
-                inputField = {
-                    InputField(query = query, onQueryChange = { query = it }, onSearch = {}, expanded = false, onExpandedChange = {},
-                        label = t("搜索课程、教师或教室", "Search classes, instructors, rooms"),
-                        leadingIcon = { Icon(AppIcons.Search, null, Modifier.padding(start = 12.dp, end = 8.dp).size(20.dp)) },
-                        modifier = Modifier.testTag("course_search"))
+    HuiniaoPageScaffold(
+        title = t("课程", "Courses"),
+        subtitle = t("${schedule.courses.size} 门课程", "${schedule.courses.size} classes"),
+        topBarStyle = HuiniaoTopBarStyle.Large,
+        searchState = searchState,
+        actions = {
+            IconButton(onClick = { editor = EditorRequest(blankCourse(timetable.weekCount)) }) {
+                Icon(AppIcons.Add, t("添加课程", "Add class"))
+            }
+        },
+        topBarBottomContent = {
+            TopAppBarSearchBar(
+                query = query,
+                onQueryChange = { query = it },
+                expanded = searching,
+                onExpandedChange = { active ->
+                    searching = active
+                    if (!active) query = ""
                 },
-                onExpandedChange = {},
-                modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
-            ) {}
-        }
-        item {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                TextButton(text = t("添加课程", "Add class"), onClick = { editor = EditorRequest(blankCourse(timetable.weekCount)) },
-                    modifier = Modifier.weight(1f).testTag("add_course"))
-                if (state.movedCourseCount > 0) {
-                    Spacer(Modifier.size(8.dp))
-                    TextButton(text = t("撤销全部调课", "Reset all moves"), onClick = { confirmReset = true }, modifier = Modifier.weight(1f))
+                cancelText = t("取消", "Cancel"),
+                label = t("搜索课程、教师或教室", "Search classes, instructors, rooms"),
+            )
+        },
+        overlayContent = {
+            CourseEditorSheet(
+                timetable, editor,
+                onDismiss = { editor = null },
+                onSave = ::saveCourse,
+                onDelete = { course ->
+                    applyEdit(t("删除《${course.name}》", "Delete ${course.name}")) { TimetableEdits.delete(it, listOf(course.id)) }
+                },
+            )
+            ConfirmDialog(
+                show = confirmReset,
+                title = t("撤销全部调课？", "Reset all moves?"),
+                message = t("所有课程恢复教务原始安排（停课和调课记录都会清除），可以撤销。", "Every class returns to its original slot. You can undo this."),
+                confirm = t("恢复", "Reset"),
+                onConfirm = {
+                    confirmReset = false
+                    applyEdit(t("撤销全部调课", "Reset all moves")) { TimetableEdits.resetAll(it) }
+                },
+                onDismiss = { confirmReset = false },
+            )
+        },
+    ) { scope ->
+        HuiniaoPageList(scope = scope, modifier = Modifier.testTag("courses_list")) {
+            courseGroups(scope, days, palette, onEdit = { editor = EditorRequest(it) })
+            if (unscheduled.isNotEmpty()) {
+                item(key = "unscheduled") {
+                    PreferenceCategory(title = t("无课表课程 · ${unscheduled.size} 门", "Unscheduled · ${unscheduled.size}"))
+                    Card(Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
+                        CardListGroup {
+                            unscheduled.forEachIndexed { index, course ->
+                                item(key = course.code ?: "$index-${course.name}") {
+                                    ArrowPreference(
+                                        title = course.name,
+                                        summary = listOfNotNull(
+                                            course.teacher, course.classLabel, course.code,
+                                            course.weeks, course.category, course.attribute,
+                                        ).joinToString(" · "),
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
             }
-        }
-        if (matches.isEmpty() && unscheduled.isEmpty()) item {
-            Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-                Text(t("没有找到「$needle」", "Nothing matches \"$needle\""), color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+            item(key = "add") {
+                TextButton(
+                    text = t("添加课程", "Add class"),
+                    onClick = { editor = EditorRequest(blankCourse(timetable.weekCount)) },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).testTag("add_course"),
+                )
+            }
+            if (state.movedCourseCount > 0) item(key = "reset") {
+                TextButton(
+                    text = t("撤销全部调课", "Reset all moves"),
+                    onClick = { confirmReset = true },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                )
             }
         }
-        for ((day, courses) in days) {
-            item(key = "day$day") {
-                SmallTitle(text = weekdayName(day))
-                Card(Modifier.fillMaxWidth()) {
+    }
+}
+
+private fun LazyListScope.courseGroups(
+    scope: HuiniaoPageScope,
+    days: Map<Int, List<Course>>,
+    palette: com.irvingwu.huiniaotable.ui.theme.CoursePalette,
+    onEdit: (Course) -> Unit,
+) {
+    days.forEach { (day, courses) ->
+        item(key = "day$day") {
+            PreferenceCategory(title = weekdayName(day))
+            Card(Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
+                CardListGroup {
                     courses.forEach { course ->
-                        val summary = listOfNotNull(course.slotText, course.room, course.weekText, course.attribute, timetable.changeSummary(course.id)).joinToString(" · ")
-                        ArrowPreference(
-                            title = course.name, summary = summary,
-                            startAction = {
-                                Spacer(Modifier.padding(end = 10.dp).size(5.dp, 30.dp)
-                                    .background(palette.forCourse(course).accent, RoundedCornerShape(3.dp)))
-                            },
-                            onClick = { editor = EditorRequest(course) },
-                        )
+                        val summary = listOfNotNull(
+                            course.slotText, course.room, course.weekText, course.attribute,
+                        ).joinToString(" · ")
+                        item(key = course.id) {
+                            ArrowPreference(
+                                title = course.name,
+                                summary = summary,
+                                startAction = {
+                                    Spacer(
+                                        Modifier.size(5.dp, 30.dp)
+                                            .background(palette.forCourse(course).accent, RoundedCornerShape(3.dp)),
+                                    )
+                                },
+                                onClick = { onEdit(course) },
+                            )
+                        }
                     }
                 }
             }
         }
-        if (unscheduled.isNotEmpty()) item(key = "unscheduled") {
-            SmallTitle(text = t("无课表课程 · ${unscheduled.size} 门", "Unscheduled · ${unscheduled.size}"))
-            Card(Modifier.fillMaxWidth()) {
-                unscheduled.forEach { course ->
-                    BasicComponent(title = course.name,
-                        summary = listOfNotNull(course.teacher, course.classLabel, course.code, course.weeks, course.category, course.attribute).joinToString(" · "))
-                }
-            }
-        }
     }
-
-    CourseEditorSheet(timetable, editor, onDismiss = { editor = null }, onSave = ::saveCourse,
-        onDelete = { course -> applyEdit(t("删除《${course.name}》", "Delete ${course.name}")) { TimetableEdits.delete(it, listOf(course.id)) } })
-    ConfirmDialog(
-        show = confirmReset,
-        title = t("撤销全部调课？", "Reset all moves?"),
-        message = t("所有课程恢复教务原始安排（停课和调课记录都会清除），可以撤销。", "Every class returns to its original slot. You can undo this."),
-        confirm = t("恢复", "Reset"),
-        onConfirm = { confirmReset = false; applyEdit(t("撤销全部调课", "Reset all moves")) { TimetableEdits.resetAll(it) } },
-        onDismiss = { confirmReset = false },
-    )
 }
 
 private fun blankCourse(weekCount: Int = 16) =

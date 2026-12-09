@@ -6,22 +6,37 @@ plugins {
 android {
     namespace = "com.irvingwu.huiniaotable"
     compileSdk {
-        version = release(37)
+        version = release(37) {
+            minorApiLevel = 1
+        }
     }
 
     defaultConfig {
         applicationId = "com.irvingwu.huiniaotable"
         minSdk = 29
         targetSdk = 37
-        versionCode = 4
-        versionName = "2.0"
+        versionCode = 5
+        versionName = "2.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // 固定 release 签名，本地与 GitHub Actions 使用同一密钥，避免每次构建签名变化。
+    signingConfigs {
+        create("release") {
+            storeFile = rootProject.file("keystore/huiniao-release.jks")
+            storePassword = System.getenv("HUINIAO_RELEASE_STORE_PASSWORD") ?: "android"
+            keyAlias = System.getenv("HUINIAO_RELEASE_KEY_ALIAS") ?: "androiddebugkey"
+            keyPassword = System.getenv("HUINIAO_RELEASE_KEY_PASSWORD") ?: "android"
+        }
+    }
+
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("release")
+        }
         release {
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("release")
             optimization {
                 enable = false
             }
@@ -50,9 +65,11 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.jsoup)
-    implementation(libs.miuix.ui)
-    implementation(libs.miuix.preference)
-    implementation(libs.miuix.icons)
+    implementation(libs.coui.ui)
+    implementation(libs.coui.preference)
+    implementation(libs.coui.icons)
+    implementation(libs.coui.blur)
+    implementation(libs.coui.squircle)
     testImplementation(libs.junit)
     testImplementation("org.json:json:20240303")
     testImplementation(libs.robolectric)

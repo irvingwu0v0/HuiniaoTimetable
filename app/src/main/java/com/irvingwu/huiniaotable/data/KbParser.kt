@@ -77,12 +77,22 @@ object KbParser {
         val terms = parseTerms(doc)
         val selectedTerm = terms.firstOrNull { it.selected } ?: terms.firstOrNull()
 
-        val tables = doc.select("table").sortedByDescending { it.id().lowercase() in setOf("kbtable", "table1", "timetable") }
+        val allTables = doc.select("table")
+        val dashboardCards = allTables.filter(::isDashboardCard)
+        val tables = allTables.filterNot(::isDashboardCard)
+            .sortedByDescending { it.id().lowercase() in setOf("kbtable", "table1", "timetable") }
         val (slotRows, courses) = tables.firstNotNullOfOrNull { element ->
             val table = AcademicTable(element)
             parseList(table) ?: parseGrid(table, family) ?: parseAcross(table, family)
         }
-            ?: throw ParseException(t("没有识别到课程，请打开学期课表，或导入带星期和节次的 HTML / XLSX 表格。", "No classes found. Open the semester timetable or import an HTML / XLSX table with weekdays and periods."))
+            ?: throw if (dashboardCards.isNotEmpty()) {
+                ParseException(t(
+                    "当前读取的是「我的桌面」的当前周课表卡片，不是整学期课表。请打开「我的课表 → 学期理论课表」后再读取。",
+                    "This is the current-week card on the dashboard, not the semester timetable. Open \"My timetable → Semester timetable\" and read again.",
+                ))
+            } else {
+                ParseException(t("没有识别到课程，请打开学期课表，或导入带星期和节次的 HTML / XLSX 表格。", "No classes found. Open the semester timetable or import an HTML / XLSX table with weekdays and periods."))
+            }
 
         val unscheduled = parseUnscheduled(doc) + parseRemarkCourses(doc)
         val merged = coalesce(withAttributes(courses, attributesByName(doc)))
@@ -105,7 +115,23 @@ object KbParser {
         doc.selectFirst("select#zc, select[name=zc]")?.select("option")
             ?.firstOrNull { it.hasAttr("selected") }?.attr("value")?.trim()?.toIntOrNull()
 
+    /**
+     * 强智「我的桌面」也有一个按星期排列的当前周课表卡片（`#tablecs`）。它不是整学期课表，
+     * 课程名还只放在被截断的 `title` 属性里；绝不能把它当成 `#timetable` 导入。
+     */
+    private fun isDashboardCard(table: Element): Boolean {
+        val id = table.id().lowercase()
+        val classes = table.classNames().map { it.lowercase() }
+        if (id == "tablecs" || "week-cal-table" in classes) return true
+        return table.selectFirst("div.kbcontent, div.kbcontent1") == null &&
+            table.selectFirst("p[title*=上课地点], p[title*=课程名称]") != null
+    }
+
     private fun parseGrid(table: AcademicTable, family: SchoolFamily): Pair<List<SlotRow>, List<Course>>? {
+        // 强智的格子课表一定带 kbcontent 详情块；没有的星期表格是桌面/门户里的其它卡片。
+        if (family == SchoolFamily.Qiangzhi && table.rows.none { row ->
+                row.values.any { it.selectFirst("div.kbcontent, div.kbcontent1") != null }
+            }) return null
         val header = table.rows.indexOfFirst { row -> row.values.any { dayOf(it.text()) != 0 } }
         if (header < 0) return null
         val days = table.rows[header].mapValues { dayOf(it.value.text()) }.filterValues { it != 0 }

@@ -5,7 +5,6 @@ import android.content.ContentProviderOperation
 import android.content.ContentValues
 import android.content.Context
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.provider.CalendarContract
 import androidx.core.content.ContextCompat
 import com.irvingwu.huiniaotable.t

@@ -1,6 +1,5 @@
 package com.irvingwu.huiniaotable
 
-import com.irvingwu.huiniaotable.ui.compat.Surface
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -95,9 +94,7 @@ class ScreensSmokeTest {
     fun 课表页显示节次时间与课程() {
         compose.setContent {
             HuiniaoTimetableTheme(UiPrefs(dynamicColor = false)) {
-                Surface {
-                    ScheduleTab(state = stateWith(), onImport = {}, onOpenTimetables = {})
-                }
+                ScheduleTab(state = stateWith(), onImport = {}, onOpenTimetables = {})
             }
         }
         compose.onNodeWithText("1").assertIsDisplayed()
@@ -129,9 +126,7 @@ class ScreensSmokeTest {
     fun 周末没有课时不显示周六周日() {
         compose.setContent {
             HuiniaoTimetableTheme(UiPrefs(dynamicColor = false)) {
-                Surface {
-                    ScheduleTab(state = stateWith(), onImport = {}, onOpenTimetables = {})
-                }
+                ScheduleTab(state = stateWith(), onImport = {}, onOpenTimetables = {})
             }
         }
         compose.onNodeWithText("一").assertIsDisplayed()
@@ -151,9 +146,7 @@ class ScreensSmokeTest {
         )
         compose.setContent {
             HuiniaoTimetableTheme(UiPrefs(dynamicColor = false)) {
-                Surface {
-                    ScheduleTab(state = stateWith(holidays = holidays, makeupOverrides = mapOf(saturday to 3)), onImport = {}, onOpenTimetables = {})
-                }
+                ScheduleTab(state = stateWith(holidays = holidays, makeupOverrides = mapOf(saturday to 3)), onImport = {}, onOpenTimetables = {})
             }
         }
         compose.onNodeWithText("六").assertIsDisplayed()
@@ -171,9 +164,7 @@ class ScreensSmokeTest {
         )
         compose.setContent {
             HuiniaoTimetableTheme(UiPrefs(dynamicColor = false)) {
-                Surface {
-                    ScheduleTab(state = stateWith(holidays = holidays, makeupOverrides = mapOf(saturday to 4)), onImport = {}, onOpenTimetables = {})
-                }
+                ScheduleTab(state = stateWith(holidays = holidays, makeupOverrides = mapOf(saturday to 4)), onImport = {}, onOpenTimetables = {})
             }
         }
         compose.onNodeWithText("六").assertDoesNotExist()
@@ -184,9 +175,7 @@ class ScreensSmokeTest {
     fun 课程页列出课程与无课表课程() {
         compose.setContent {
             HuiniaoTimetableTheme(UiPrefs(dynamicColor = false)) {
-                Surface {
-                    CoursesContent(state = stateWith(), onRefresh = {})
-                }
+                CoursesContent(state = stateWith(), onRefresh = {})
             }
         }
         compose.onNodeWithText("高等数学(理科上册)").assertIsDisplayed()
@@ -200,21 +189,19 @@ class ScreensSmokeTest {
     fun 设置页显示开学日期校区与调休() {
         compose.setContent {
             HuiniaoTimetableTheme(UiPrefs(dynamicColor = false)) {
-                Surface {
-                    SettingsContent(
-                        state = stateWith(),
-                        onImport = {},
-                        onSyncCalendar = {},
-                        onSetTermStart = {},
-                        onOpenAppearance = {},
-                        onOpenTimetables = {},
-                        onExportBackup = {},
-                        onRestoreBackup = {},
-                        onClassNotify = {},
-                        onOpenDebug = {},
-                        onClearTimetable = {},
-                    )
-                }
+                SettingsContent(
+                    state = stateWith(),
+                    onImport = {},
+                    onSyncCalendar = {},
+                    onSetTermStart = {},
+                    onOpenAppearance = {},
+                    onOpenTimetables = {},
+                    onExportBackup = {},
+                    onRestoreBackup = {},
+                    onClassNotify = {},
+                    onOpenDebug = {},
+                    onClearTimetable = {},
+                )
             }
         }
         compose.onNodeWithText("导入课表").assertIsDisplayed()

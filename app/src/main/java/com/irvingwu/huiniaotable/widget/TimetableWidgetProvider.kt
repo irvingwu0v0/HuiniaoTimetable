@@ -7,7 +7,9 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
 import android.os.Bundle
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import com.irvingwu.huiniaotable.I18n
@@ -137,10 +139,17 @@ private fun buildWidgetViews(
     val schedule = state.schedule?.takeIf { it.courses.isNotEmpty() }
     val courses = state.classesOnDate(today)
 
+    val size = widgetSize(manager, widgetId)
+    if (size.compact) {
+        views.setViewVisibility(R.id.widget_header_icon, View.GONE)
+        views.setTextViewTextSize(R.id.widget_title, TypedValue.COMPLEX_UNIT_SP, 14f)
+        views.setTextViewTextSize(R.id.widget_subtitle, TypedValue.COMPLEX_UNIT_SP, 10f)
+    }
+
     val rows = if (courses.isEmpty()) {
         emptyList()
     } else {
-        buildRowViews(context, state, courses, availableRows(manager, widgetId))
+        buildRowViews(context, state, courses, size.rowCapacity, size.compact)
     }
 
     if (rows.isEmpty()) {
@@ -168,11 +177,28 @@ private fun fallbackWidgetViews(context: Context): RemoteViews {
     return views
 }
 
-/** 按控件当前高度估算能放下几行，最少 2 行、最多 8 行。 */
-private fun availableRows(manager: AppWidgetManager, widgetId: Int): Int {
-    val heightDp = manager.getAppWidgetOptions(widgetId)
-        .getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 110)
-    return ((heightDp - 46) / 31).coerceIn(2, 8)
+/** 控件尺寸：小尺寸下压缩头部和内边距，避免课程行被硬截断。 */
+private data class WidgetSize(
+    val widthDp: Int,
+    val heightDp: Int,
+) {
+    val compact: Boolean get() = widthDp < 250 || heightDp < 150
+
+    /** 按头部、分隔线和内边距的固定占用估算可容纳的课程行数。 */
+    val rowCapacity: Int
+        get() {
+            val chrome = if (compact) 52 else 64
+            val row = if (compact) 40 else 46
+            return ((heightDp - chrome) / row).coerceIn(1, 8)
+        }
+}
+
+private fun widgetSize(manager: AppWidgetManager, widgetId: Int): WidgetSize {
+    val options = manager.getAppWidgetOptions(widgetId)
+    return WidgetSize(
+        widthDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250),
+        heightDp = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 110),
+    )
 }
 
 private fun buildRowViews(
@@ -180,6 +206,7 @@ private fun buildRowViews(
     state: AppState,
     courses: List<Course>,
     maxRows: Int,
+    compact: Boolean,
 ): List<RemoteViews> {
     val now = LocalTime.now()
     val ranges = courses.map { parseRange(state.timeTextFor(it)) }
@@ -189,7 +216,8 @@ private fun buildRowViews(
     val nextIndex = ranges.indexOfFirst { it != null && it.start.isAfter(now) }
 
     val truncated = courses.size > maxRows
-    val shownCount = if (truncated) (maxRows - 1).coerceAtLeast(0) else courses.size
+    val showFooter = truncated && maxRows >= 2
+    val shownCount = if (showFooter) maxRows - 1 else minOf(courses.size, maxRows)
 
     val rows = ArrayList<RemoteViews>(shownCount + 1)
     for (index in 0 until shownCount) {
@@ -199,10 +227,10 @@ private fun buildRowViews(
             index == currentIndex || index == nextIndex -> RowStatus.ACTIVE
             else -> RowStatus.UPCOMING
         }
-        rows += courseRow(context, state, courses[index], status)
+        rows += courseRow(context, state, courses[index], status, compact)
     }
 
-    if (truncated) {
+    if (showFooter) {
         val footer = RemoteViews(context.packageName, R.layout.widget_footer)
         footer.setTextViewText(
             R.id.widget_footer_text,
@@ -218,27 +246,49 @@ private fun courseRow(
     state: AppState,
     course: Course,
     status: RowStatus,
+    compact: Boolean,
 ): RemoteViews {
     val row = RemoteViews(context.packageName, R.layout.widget_course_row)
+    val muted = context.getColor(R.color.widget_muted)
     val titleColor = when (status) {
-        RowStatus.PAST -> context.getColor(R.color.widget_muted)
+        RowStatus.PAST -> muted
         RowStatus.ACTIVE -> context.getColor(R.color.widget_accent)
         RowStatus.UPCOMING -> context.getColor(R.color.widget_foreground)
     }
 
     row.setTextViewText(R.id.widget_row_title, course.name)
     row.setTextColor(R.id.widget_row_title, titleColor)
-    row.setTextViewText(R.id.widget_row_sub, courseSubtitle(state, course))
-    row.setTextColor(R.id.widget_row_sub, context.getColor(R.color.widget_muted))
-    row.setInt(R.id.widget_row_bar, "setBackgroundColor", titleColor)
+    row.setInt(R.id.widget_row_icon, "setColorFilter", titleColor)
+    row.setViewVisibility(R.id.widget_row_icon, if (compact) View.GONE else View.VISIBLE)
+    if (compact) {
+        val pad = (5 * context.resources.displayMetrics.density).toInt()
+        row.setViewPadding(R.id.widget_row, pad, pad, pad, pad)
+    }
+
+    row.setTextViewText(R.id.widget_row_time, state.timeTextFor(course).ifBlank { t("未设置作息", "No time set") })
+    row.setTextColor(R.id.widget_row_time, muted)
+    row.setInt(R.id.widget_row_time_icon, "setColorFilter", muted)
+
+    val room = course.room?.takeIf { it.isNotBlank() }
+    if (room == null) {
+        row.setViewVisibility(R.id.widget_row_room_icon, View.GONE)
+        row.setViewVisibility(R.id.widget_row_room, View.GONE)
+    } else {
+        row.setViewVisibility(R.id.widget_row_room_icon, View.VISIBLE)
+        row.setViewVisibility(R.id.widget_row_room, View.VISIBLE)
+        row.setTextViewText(R.id.widget_row_room, room)
+        row.setTextColor(R.id.widget_row_room, muted)
+        row.setInt(R.id.widget_row_room_icon, "setColorFilter", muted)
+    }
+
+    if (status == RowStatus.ACTIVE) {
+        row.setInt(R.id.widget_row, "setBackgroundResource", R.drawable.widget_row_active)
+    } else {
+        row.setInt(R.id.widget_row, "setBackgroundColor", Color.TRANSPARENT)
+    }
     row.setFloat(R.id.widget_row, "setAlpha", if (status == RowStatus.PAST) 0.55f else 1f)
     return row
 }
-
-private fun courseSubtitle(state: AppState, course: Course): String = buildList {
-    state.timeTextFor(course).takeIf { it.isNotBlank() }?.let { add(it) }
-    course.room?.takeIf { it.isNotBlank() }?.let { add(it) }
-}.joinToString(" · ")
 
 private fun subtitleText(
     state: AppState,
