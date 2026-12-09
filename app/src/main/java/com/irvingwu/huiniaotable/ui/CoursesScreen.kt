@@ -1,10 +1,14 @@
 package com.irvingwu.huiniaotable.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -13,7 +17,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.irvingwu.huiniaotable.data.AppState
@@ -32,15 +39,17 @@ import com.irvingwu.huiniaotable.ui.timetable.CourseEditorSheet
 import com.irvingwu.huiniaotable.ui.timetable.EditorRequest
 import com.irvingwu.huiniaotable.ui.timetable.applyEdit
 import com.irvingwu.huiniaotable.ui.timetable.saveCourse
+import io.github.suqi8.coui.kmp.basic.BasicComponent
 import io.github.suqi8.coui.kmp.basic.Card
 import io.github.suqi8.coui.kmp.basic.CardListGroup
 import io.github.suqi8.coui.kmp.basic.Icon
 import io.github.suqi8.coui.kmp.basic.IconButton
+import io.github.suqi8.coui.kmp.basic.Text
 import io.github.suqi8.coui.kmp.basic.TextButton
 import io.github.suqi8.coui.kmp.basic.TopAppBarSearchBar
 import io.github.suqi8.coui.kmp.basic.rememberTopAppBarSearchState
-import io.github.suqi8.coui.kmp.preference.ArrowPreference
 import io.github.suqi8.coui.kmp.preference.PreferenceCategory
+import io.github.suqi8.coui.kmp.theme.COUITheme
 
 /** 课程页：搜索（课程名 / 教师 / 教室）、按星期分组、手动添加与编辑、撤销全部调课。 */
 @Composable
@@ -131,17 +140,21 @@ fun CoursesContent(
             courseGroups(scope, days, palette, onEdit = { editor = EditorRequest(it) })
             if (unscheduled.isNotEmpty()) {
                 item(key = "unscheduled") {
-                    PreferenceCategory(title = t("无课表课程 · ${unscheduled.size} 门", "Unscheduled · ${unscheduled.size}"))
+                    PreferenceCategory(title = t("无课表课程（${unscheduled.size} 门）", "Unscheduled (${unscheduled.size})"))
                     Card(Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
                         CardListGroup {
                             unscheduled.forEachIndexed { index, course ->
                                 item(key = course.code ?: "$index-${course.name}") {
-                                    ArrowPreference(
+                                    CourseRow(
                                         title = course.name,
-                                        summary = listOfNotNull(
-                                            course.teacher, course.classLabel, course.code,
-                                            course.weeks, course.category, course.attribute,
-                                        ).joinToString(" · "),
+                                        lines = listOfNotNull(
+                                            course.teacher?.let { AppIcons.Person to it },
+                                            course.classLabel?.let { AppIcons.Class to it },
+                                            course.code?.let { AppIcons.Info to it },
+                                            course.weeks?.let { AppIcons.DateRange to it },
+                                            course.category?.let { AppIcons.Info to it },
+                                            course.attribute?.let { AppIcons.Info to it },
+                                        ),
                                     )
                                 }
                             }
@@ -179,19 +192,16 @@ private fun LazyListScope.courseGroups(
             Card(Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
                 CardListGroup {
                     courses.forEach { course ->
-                        val summary = listOfNotNull(
-                            course.slotText, course.room, course.weekText, course.attribute,
-                        ).joinToString(" · ")
                         item(key = course.id) {
-                            ArrowPreference(
+                            CourseRow(
                                 title = course.name,
-                                summary = summary,
-                                startAction = {
-                                    Spacer(
-                                        Modifier.size(5.dp, 30.dp)
-                                            .background(palette.forCourse(course).accent, RoundedCornerShape(3.dp)),
-                                    )
-                                },
+                                lines = listOfNotNull(
+                                    course.slotText?.let { AppIcons.Schedule to it },
+                                    course.room?.let { AppIcons.LocationOn to it },
+                                    course.weekText?.let { AppIcons.DateRange to it },
+                                    course.attribute?.let { AppIcons.Info to it },
+                                ),
+                                accent = palette.forCourse(course).accent,
                                 onClick = { onEdit(course) },
                             )
                         }
@@ -204,3 +214,48 @@ private fun LazyListScope.courseGroups(
 
 private fun blankCourse(weekCount: Int = 16) =
     Course(name = "", dayOfWeek = 1, startSlot = 1, endSlot = 2, weeks = (1..weekCount.coerceAtLeast(16)).toList(), manual = true)
+
+/** 课程行：标题 + 带图标的元信息（节次 / 教室 / 周次），右侧保留 COUI 跳转箭头。 */
+@Composable
+private fun CourseRow(
+    title: String,
+    lines: List<Pair<ImageVector, String>>,
+    accent: Color? = null,
+    onClick: (() -> Unit)? = null,
+) {
+    val colors = COUITheme.colorScheme
+    BasicComponent(
+        startAction = accent?.let { color ->
+            {
+                Spacer(
+                    Modifier.size(5.dp, 44.dp)
+                        .background(color, RoundedCornerShape(3.dp)),
+                )
+            }
+        },
+        endActions = {
+            Icon(
+                imageVector = AppIcons.KeyboardArrowRight,
+                contentDescription = null,
+                modifier = Modifier.size(16.dp),
+                tint = colors.labelTertiary,
+            )
+        },
+        onClick = onClick,
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(title, style = COUITheme.textStyles.headlineXS, color = colors.labelPrimary)
+            lines.forEach { (icon, text) -> CourseMetaLine(icon, text) }
+        }
+    }
+}
+
+@Composable
+private fun CourseMetaLine(icon: ImageVector, text: String) {
+    val colors = COUITheme.colorScheme
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, null, Modifier.size(14.dp), tint = colors.labelTertiary)
+        Spacer(Modifier.width(6.dp))
+        Text(text, style = COUITheme.textStyles.bodyS, color = colors.labelSecondaryVariant)
+    }
+}

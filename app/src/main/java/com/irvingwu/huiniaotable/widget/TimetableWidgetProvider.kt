@@ -302,15 +302,15 @@ private fun subtitleText(
     val dateText = "${today.format(DateTimeFormatter.ofPattern(datePattern, Locale.getDefault()))} $weekday"
     return when {
         offDay -> t(
-            "$dateText · 法定节假日${holidayName?.let { " $it" } ?: ""} · 休息",
-            "$dateText · Public holiday${holidayName?.let { " $it" } ?: ""} · No classes",
+            "$dateText，法定节假日${holidayName?.let { " $it" } ?: ""}，休息",
+            "$dateText, public holiday${holidayName?.let { " $it" } ?: ""}, no classes",
         )
-        state.needsTermStart -> t("$dateText · 未设置开学日期", "$dateText · Start date not set")
+        state.needsTermStart -> t("$dateText，未设置开学日期", "$dateText, start date not set")
         makeupLabel != null -> t(
-            "$dateText · $makeupLabel · 第${state.currentWeek}周",
-            "$dateText · $makeupLabel · Week ${state.currentWeek}",
+            "$dateText，$makeupLabel，第${state.currentWeek}周",
+            "$dateText, $makeupLabel, week ${state.currentWeek}",
         )
-        else -> t("$dateText · 第${state.currentWeek}周", "$dateText · Week ${state.currentWeek}")
+        else -> t("$dateText，第${state.currentWeek}周", "$dateText, week ${state.currentWeek}")
     }
 }
 

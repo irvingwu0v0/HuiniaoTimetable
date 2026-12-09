@@ -75,7 +75,6 @@ import com.irvingwu.huiniaotable.ui.icons.AppIcons
 import com.irvingwu.huiniaotable.ui.theme.LocalUiPrefs
 import io.github.suqi8.coui.kmp.anim.SinOutEasing
 import io.github.suqi8.coui.kmp.anim.couiSpring
-import io.github.suqi8.coui.kmp.basic.ButtonDefaults
 import io.github.suqi8.coui.kmp.basic.Card
 import io.github.suqi8.coui.kmp.basic.DropdownImpl
 import io.github.suqi8.coui.kmp.basic.DropdownItem
@@ -84,7 +83,6 @@ import io.github.suqi8.coui.kmp.basic.IconButton
 import io.github.suqi8.coui.kmp.basic.Text
 import io.github.suqi8.coui.kmp.basic.ListPopupColumn
 import io.github.suqi8.coui.kmp.basic.PopupPositionProvider
-import io.github.suqi8.coui.kmp.basic.TextButton
 import io.github.suqi8.coui.kmp.basic.TopTips
 import io.github.suqi8.coui.kmp.basic.TopTipsDefaults
 import io.github.suqi8.coui.kmp.layout.DialogButtonBar
@@ -92,7 +90,6 @@ import io.github.suqi8.coui.kmp.layout.DialogButtonBarAction
 import io.github.suqi8.coui.kmp.overlay.OverlayListPopup
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 
 internal fun rejectionText(reason: Rejection): String = when (reason) {
     Rejection.Conflict -> t("那个时间已经有课了", "Another class is already there")
@@ -285,10 +282,7 @@ fun ScheduleTab(state: AppState, onImport: () -> Unit, onOpenTimetables: () -> U
         },
         modifier = Modifier.focusRequester(focus).focusable().then(keyHandler).testTag("schedule_tab"),
         title = t("第 $week 周", "Week $week"),
-        subtitle = listOfNotNull(
-            dates.firstOrNull()?.let { "${it.format(MD)} – ${dates.last().format(MD)}" },
-            timetable.name.takeIf { it.isNotBlank() },
-        ).joinToString(" · "),
+        subtitle = timetable.name,
         topBarStyle = HuiniaoTopBarStyle.Small,
         onTitleClick = { weekPicker = true },
         actions = {
@@ -458,7 +452,6 @@ fun ScheduleTab(state: AppState, onImport: () -> Unit, onOpenTimetables: () -> U
 
 }
 
-private val MD: DateTimeFormatter = DateTimeFormatter.ofPattern("M/d")
 
 /** 新建课程的初始值：默认两节连上，教学周为整个学期。 */
 private fun newCourse(timetable: Timetable?, day: Int, start: Int): Course {

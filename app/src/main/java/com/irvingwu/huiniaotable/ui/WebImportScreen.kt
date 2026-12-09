@@ -117,18 +117,21 @@ fun WebImportScreen(state: AppState, onBack: () -> Unit, onSave: suspend (KbPars
                 HuiniaoDialog(show = true, title = t("核对导入结果", "Review import"), onDismissRequest = { if (!busy) preview = null }) {
                     val names = schedule.courses.map { it.name }.distinct()
                     Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 18.dp)) {
-                        Text(t("${names.size} 门课程 · ${schedule.courses.size} 个时段 · 至第 ${schedule.lastTeachingWeek} 周",
-                            "${names.size} courses · ${schedule.courses.size} slots · through week ${schedule.lastTeachingWeek}"), fontWeight = FontWeight.Medium)
+                        Text(t("${names.size} 门课程、${schedule.courses.size} 个时段、至第 ${schedule.lastTeachingWeek} 周",
+                            "${names.size} courses, ${schedule.courses.size} slots, through week ${schedule.lastTeachingWeek}"), fontWeight = FontWeight.Medium)
                         if (existing.isNotEmpty()) Text(
-                            t("与当前课表相比：新增 ${diff.added} · 移除 ${diff.removed} · 不变 ${diff.kept}" + if (diff.manualKept > 0) " · 手动课程 ${diff.manualKept} 门保留" else "",
-                                "Compared with now: ${diff.added} new · ${diff.removed} removed · ${diff.kept} unchanged" + if (diff.manualKept > 0) " · ${diff.manualKept} manual kept" else ""),
+                            t("与当前课表相比：新增 ${diff.added}、移除 ${diff.removed}、不变 ${diff.kept}" + if (diff.manualKept > 0) "、手动课程 ${diff.manualKept} 门保留" else "",
+                                "Compared with now: ${diff.added} new, ${diff.removed} removed, ${diff.kept} unchanged" + if (diff.manualKept > 0) ", ${diff.manualKept} manual kept" else ""),
                             color = COUITheme.colorScheme.labelSecondaryVariant, modifier = Modifier.padding(top = 4.dp),
                         )
                         Column(Modifier.padding(vertical = 8.dp).heightIn(max = 260.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             schedule.courses.forEach { c ->
                                 Column {
+                                    val firstLine = listOfNotNull(c.dayText, c.slotText, c.weekText).joinToString(" ")
+                                    val secondLine = listOfNotNull(c.teacher, c.room, c.attribute).joinToString(t("、", ", "))
                                     Text(c.name, fontWeight = FontWeight.Medium)
-                                    Text(listOfNotNull(c.dayText, c.slotText, c.weekText, c.teacher, c.room, c.attribute).joinToString(" · "),
+                                    Text(
+                                        if (secondLine.isEmpty()) firstLine else "$firstLine${t("、", ", ")}$secondLine",
                                         style = COUITheme.textStyles.bodyS, color = COUITheme.colorScheme.labelSecondaryVariant)
                                 }
                             }

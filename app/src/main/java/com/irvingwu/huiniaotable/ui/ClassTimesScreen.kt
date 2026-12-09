@@ -542,8 +542,8 @@ fun SchemeEditScreen(
             HuiniaoBottomSheet(
                 show = timePickerVisible,
                 title = t(
-                    "第 ${pickSlot + 1} 节 · ${if (pickIsStart) "开始" else "结束"}时间",
-                    "Period ${pickSlot + 1} · ${if (pickIsStart) "start" else "end"} time",
+                    "第 ${pickSlot + 1} 节 ${if (pickIsStart) "开始" else "结束"}时间",
+                    "Period ${pickSlot + 1} ${if (pickIsStart) "start" else "end"} time",
                 ),
                 startAction = {
                     IconButton(onClick = { timePickerVisible = false }) {

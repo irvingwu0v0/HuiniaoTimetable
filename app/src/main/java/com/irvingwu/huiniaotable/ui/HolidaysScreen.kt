@@ -16,7 +16,6 @@ import io.github.suqi8.coui.kmp.preference.OverlayDropdownPreference
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import com.irvingwu.huiniaotable.data.HolidayRegion
 import com.irvingwu.huiniaotable.data.HolidaySource
 import androidx.compose.foundation.layout.Column
@@ -25,16 +24,13 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -227,9 +223,9 @@ fun HolidaysScreen(
                             ArrowPreference(
                                 title = t("数据同步源", "Data source"),
                                 summary = if (state.holidaySource == HolidaySource.CUSTOM && state.holidayCustomMirror.isNotBlank()) {
-                                    t("自定义镜像 · ${state.holidaySource.displayName}", "Custom mirror · ${state.holidaySource.displayName}")
+                                    t("自定义镜像、${state.holidaySource.displayName}", "Custom mirror, ${state.holidaySource.displayName}")
                                 } else {
-                                    "${state.holidaySource.displayName} · ${state.holidaySource.description}"
+                                    "${state.holidaySource.displayName}${t("、", ", ")}${state.holidaySource.description}"
                                 },
                                 startAction = { PreferenceIcon(AppIcons.Dns) },
                                 onClick = { showSourceDropdown = true },
@@ -253,7 +249,7 @@ fun HolidaysScreen(
                     val badge = listOfNotNull(
                         t("放假 ${festival.offDays.size} 天", "${festival.offDays.size} days off"),
                         if (festival.makeupDays.isNotEmpty()) t("调休 ${festival.makeupDays.size} 天", "${festival.makeupDays.size} makeup") else null,
-                    ).joinToString(" · ")
+                    ).joinToString(t("、", ", "))
                     PreferenceCategory(
                         title = festival.name,
                         titleIcon = {
@@ -276,19 +272,12 @@ fun HolidaysScreen(
                                 item(key = "off") {
                                     BasicComponent(
                                         title = t("放假安排", "Holiday"),
-                                        summary = t("$dateSpan · 全天停课放假", "$dateSpan · no classes"),
+                                        summary = t("$dateSpan\n全天停课放假", "$dateSpan\nNo classes"),
                                         startAction = { PreferenceIcon(AppIcons.HolidayVillage) },
                                     )
                                 }
                             }
                             if (festival.makeupDays.isNotEmpty()) {
-                                item(key = "makeup_title") {
-                                    BasicComponent(
-                                        title = t("调休补课", "Makeup classes"),
-                                        summary = t("轻触日期可校准执行哪一天的课表", "Tap a date to choose which weekday's timetable it follows"),
-                                        startAction = { PreferenceIcon(AppIcons.EditCalendar) },
-                                    )
-                                }
                                 festival.makeupDays.forEach { day ->
                                     val weekday = MakeupGuesser.weekdayLabel(day.date.dayOfWeek.value)
                                     val currentTarget = state.makeupMap[day.date]
@@ -297,10 +286,10 @@ fun HolidaysScreen(
                                         ArrowPreference(
                                             title = "${day.date.format(dateFormatter)} ($weekday)",
                                             summary = when (currentTarget) {
-                                                null, 0 -> t("调休上班 · 不执行补课", "Workday · no makeup classes")
+                                                null, 0 -> t("调休上班、不执行补课", "Workday, no makeup classes")
                                                 else -> t(
-                                                    "调休补课 · 执行 ${MakeupGuesser.weekdayLabel(currentTarget)} 课表",
-                                                    "Makeup classes · follow the ${MakeupGuesser.weekdayLabel(currentTarget)} timetable",
+                                                    "调休补课、执行 ${MakeupGuesser.weekdayLabel(currentTarget)} 课表",
+                                                    "Makeup classes, follow the ${MakeupGuesser.weekdayLabel(currentTarget)} timetable",
                                                 )
                                             },
                                             startAction = { PreferenceIcon(AppIcons.Schedule) },
@@ -353,7 +342,7 @@ fun HolidaysScreen(
                             state.holidayOverrides.forEach { override ->
                                 item(key = "override-${override.date}") {
                                     ArrowPreference(
-                                        title = "${override.date.format(dateFormatter)} · ${override.name}",
+                                        title = "${override.date.format(dateFormatter)} ${override.name}",
                                         summary = if (override.isOffDay) {
                                             t("法定/校级休假（课程停排）", "Holiday (no classes)")
                                         } else {

@@ -85,7 +85,7 @@ internal fun ClickableSmallTopAppBar(
                                 text = title,
                                 color = titleColor,
                                 fontSize = titleSize,
-                                fontWeight = FontWeight.Medium,
+                                fontWeight = FontWeight.Bold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 softWrap = false,

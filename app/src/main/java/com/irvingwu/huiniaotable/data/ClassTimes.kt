@@ -37,12 +37,12 @@ data class CampusBuilding(
         val entries: List<CampusBuilding> get() = ClassTimes.allBuildings
     }
     val fullLabel: String
-        get() = if (campus.isNotBlank() && campus != label) "$campus · $label" else label
+        get() = if (campus.isNotBlank() && campus != label) "$campus $label" else label
 
     val timeSummary: String
         get() = t(
-            "1-2节 ${ClassTimes.timeTextFor(1, 2, this)} · 3-4节 ${ClassTimes.timeTextFor(3, 4, this)}",
-            "Periods 1–2 ${ClassTimes.timeTextFor(1, 2, this)} · Periods 3–4 ${ClassTimes.timeTextFor(3, 4, this)}",
+            "1-2节 ${ClassTimes.timeTextFor(1, 2, this)}、3-4节 ${ClassTimes.timeTextFor(3, 4, this)}",
+            "Periods 1–2 ${ClassTimes.timeTextFor(1, 2, this)}, periods 3–4 ${ClassTimes.timeTextFor(3, 4, this)}",
         )
 }
 

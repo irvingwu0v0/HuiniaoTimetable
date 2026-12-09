@@ -95,7 +95,7 @@ object ClassNotifier {
                 add(timeText)
                 teacher?.takeIf { it.isNotBlank() }?.let { add(it) }
                 room?.takeIf { it.isNotBlank() }?.let { add(it) }
-            }.joinToString(" · ")
+            }.joinToString("，")
     }
 
     /** 是否已获得通知权限（Android 13 起需要 POST_NOTIFICATIONS）。 */
@@ -264,7 +264,7 @@ object ClassNotifier {
             val notification = Notification.Builder(context, CHANNEL_REMINDER)
                 .setSmallIcon(R.drawable.ic_notify)
                 .setContentTitle(
-                    t("还有 $minutes 分钟上课 · ${occurrence.name}", "Class starts in $minutes min · ${occurrence.name}"),
+                    t("还有 $minutes 分钟上课：${occurrence.name}", "Class starts in $minutes min: ${occurrence.name}"),
                 )
                 .setContentText(body)
                 .setStyle(Notification.BigTextStyle().bigText("${occurrence.name}\n$body"))
@@ -283,7 +283,7 @@ object ClassNotifier {
         var liveStyleApplied = false
         val builder = Notification.Builder(context, CHANNEL_LIVE)
             .setSmallIcon(R.drawable.ic_notify)
-            .setContentTitle(t("正在上课 · ${occurrence.name}", "In class · ${occurrence.name}"))
+            .setContentTitle(t("正在上课：${occurrence.name}", "In class: ${occurrence.name}"))
             .setContentText(occurrence.detailText)
             .setContentIntent(openAppPendingIntent(context))
             .setOngoing(true)
@@ -312,7 +312,7 @@ object ClassNotifier {
                 try {
                     val fallbackBuilder = Notification.Builder(context, CHANNEL_LIVE)
                         .setSmallIcon(R.drawable.ic_notify)
-                        .setContentTitle(t("正在上课 · ${occurrence.name}", "In class · ${occurrence.name}"))
+                        .setContentTitle(t("正在上课：${occurrence.name}", "In class: ${occurrence.name}"))
                         .setContentText(occurrence.detailText)
                         .setContentIntent(openAppPendingIntent(context))
                         .setOngoing(true)

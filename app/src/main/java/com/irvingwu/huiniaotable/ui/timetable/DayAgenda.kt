@@ -21,7 +21,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -109,7 +108,7 @@ internal fun DayAgenda(
                         Column(Modifier.weight(1f).padding(start = 12.dp)) {
                             Text(o.course.name, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
                             Text(listOfNotNull(time ?: t("第${o.startSlot}-${o.endSlot}节", "Periods ${o.startSlot}–${o.endSlot}"), o.course.room,
-                                o.course.teacher.takeIf { prefs.showTeacher }).joinToString(" · "), style = COUITheme.textStyles.bodyS, color = colors.labelSecondaryVariant)
+                                o.course.teacher.takeIf { prefs.showTeacher }).joinToString(t("、", ", ")), style = COUITheme.textStyles.bodyS, color = colors.labelSecondaryVariant)
                         }
                         val badge = when (o) {
                             current -> t("上课中", "Now")

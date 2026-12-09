@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -26,9 +25,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.irvingwu.huiniaotable.data.AppState
 import com.irvingwu.huiniaotable.data.ClassTimes
@@ -124,13 +122,13 @@ internal fun OccurrenceDetailSheet(
         ) {
             val time = ClassTimes.timeTextFor(occurrence.startSlot, occurrence.endSlot, state.schemeFor(course))
             TopTips(
-                title = t("第${occurrence.week}周 · ${weekdayName(occurrence.day)}",
-                    "Week ${occurrence.week} · ${weekdayName(occurrence.day)}"),
+                title = t("第${occurrence.week}周 ${weekdayName(occurrence.day)}",
+                    "Week ${occurrence.week}, ${weekdayName(occurrence.day)}"),
                 text = listOfNotNull(
-                    t("第${occurrence.startSlot}-${occurrence.endSlot}节", "Periods ${occurrence.startSlot}–${occurrence.endSlot}"),
-                    time.ifBlank { null },
+                    t("第${occurrence.startSlot}-${occurrence.endSlot}节", "Periods ${occurrence.startSlot}–${occurrence.endSlot}") +
+                        time.takeIf { it.isNotBlank() }?.let { t("（$it）", " ($it)") }.orEmpty(),
                     course.weekText,
-                ).joinToString(" · "),
+                ).joinToString("\n"),
                 modifier = Modifier.fillMaxWidth(),
                 visible = true,
                 startIcon = {
@@ -434,7 +432,7 @@ internal fun CourseEditorSheet(
                     LabeledStepper(t("结束", "To"), end, start..Timetable.MAX_PERIODS) { end = it }
                 }
             }
-            EditorLabel(t("教学周 · ${formatWeeks(weeks)}", formatWeeks(weeks)))
+            EditorLabel(t("教学周：${formatWeeks(weeks)}", formatWeeks(weeks)))
             EditorCard {
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     PresetChip(t("全部", "All"), weeks.size == weekCount, Modifier.weight(1f)) { weeks = (1..weekCount).toList() }
@@ -508,12 +506,19 @@ private fun EditorCard(vertical: Boolean = true, content: @Composable () -> Unit
 private val CompactChipMargin = PaddingValues(horizontal = 4.dp)
 
 @Composable
-private fun PresetChip(text: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun PresetChip(
+    text: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    onClick: () -> Unit,
+) {
     Chip(
         selected = selected,
         onClick = onClick,
         label = text,
         modifier = modifier,
+        icon = icon?.let { vector -> { Icon(vector, null, Modifier.size(16.dp)) } },
         minWidth = 0.dp,
         insideMargin = CompactChipMargin,
     )
@@ -540,13 +545,18 @@ internal fun WeekPickerDialog(show: Boolean, title: String, current: Int, thisWe
             (1..maxWeek).chunked(5).forEach { group ->
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     group.forEach { week ->
-                        PresetChip(if (week == thisWeek) "$week·" else week.toString(), week == current, Modifier.weight(1f)) { onSelect(week) }
+                        PresetChip(
+                            text = week.toString(),
+                            selected = week == current,
+                            modifier = Modifier.weight(1f),
+                            icon = if (week == thisWeek) AppIcons.Week else null,
+                        ) { onSelect(week) }
                     }
                     repeat(5 - group.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
             TopTips(
-                text = t("带「·」的周次是本周", "The week marked with \"·\" is the current week"),
+                text = t("带日历图标的是本周", "The week with a calendar icon is the current week"),
                 visible = true,
                 startIcon = {
                     Icon(AppIcons.Info, null, Modifier.size(TopTipsDefaults.IconSize), tint = COUITheme.colorScheme.primary)
@@ -570,5 +580,5 @@ internal fun Timetable.changeSummary(courseId: String): String? {
     return listOfNotNull(
         moved.takeIf { it.isNotEmpty() }?.let { t("调课：${formatWeeks(it)}", "Moved: ${formatWeeks(it)}") },
         skipped.takeIf { it.isNotEmpty() }?.let { t("停课：${formatWeeks(it)}", "Skipped: ${formatWeeks(it)}") },
-    ).joinToString(" · ")
+    ).joinToString(t("、", ", "))
 }

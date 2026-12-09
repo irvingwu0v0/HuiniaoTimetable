@@ -115,8 +115,8 @@ fun SettingsContent(
                     ArrowPreference(
                         title = t("我的课表", "Timetables"),
                         summary = t(
-                            "${state.timetable?.name.orEmpty()} · 共 ${state.library.timetables.size} 张",
-                            "${state.timetable?.name.orEmpty()} · ${state.library.timetables.size} total",
+                            "${state.timetable?.name.orEmpty()}、共 ${state.library.timetables.size} 张",
+                            "${state.timetable?.name.orEmpty()}, ${state.library.timetables.size} total",
                         ),
                         startAction = { PreferenceIcon(AppIcons.Week) },
                         onClick = onOpenTimetables,
@@ -197,7 +197,7 @@ fun SettingsContent(
                 item(key = "appearance") {
                     ArrowPreference(
                         title = t("外观与显示", "Appearance"),
-                        summary = listOf(state.ui.themeMode.label, state.ui.density.label, state.ui.cardStyle.label).joinToString(" · "),
+                        summary = listOf(state.ui.themeMode.label, state.ui.density.label, state.ui.cardStyle.label).joinToString(t("、", ", ")),
                         startAction = { PreferenceIcon(AppIcons.Palette) },
                         onClick = onOpenAppearance,
                     )

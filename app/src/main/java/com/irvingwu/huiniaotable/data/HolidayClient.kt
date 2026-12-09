@@ -428,11 +428,11 @@ class HolidayClient(private val http: HttpClient = HttpClient()) {
             else -> t("自定义节点", "Custom mirror")
         }
         val sourceDesc = if (region != HolidayRegion.NONE && region.code.isNotBlank()) {
-            t("holiday-cn（${region.displayName} · $mirrorTag）", "holiday-cn (${region.displayName} · $mirrorTag)")
+            t("holiday-cn（${region.displayName}，$mirrorTag）", "holiday-cn (${region.displayName}, $mirrorTag)")
         } else {
             t(
-                "holiday-cn（国务院公布方案 · $mirrorTag）",
-                "holiday-cn (State Council schedule · $mirrorTag)",
+                "holiday-cn（国务院公布方案，$mirrorTag）",
+                "holiday-cn (State Council schedule, $mirrorTag)",
             )
         }
         return HolidayYear(year, days, sourceDesc, System.currentTimeMillis())

@@ -44,7 +44,7 @@
 | 项目 | 状态 | 说明 |
 | --- | --- | --- |
 | 标题栏收起样式 | ✅ | `SmallTopAppBar` + glow |
-| 标题点击切换周次 | ✅ | 标题「Week N」+ 下箭头（`ClickableSmallTopAppBar`）直接打开周次弹窗，移除「回到本周」按钮 |
+| 标题点击切换周次 | ✅ | 粗体「Week N」+ 下箭头（`ClickableSmallTopAppBar`）直接打开周次弹窗，副标题只显示课表名，移除「回到本周」按钮 |
 | 撤销/重做入口 | ✅ | 收进「更多」菜单，顶栏仅保留视图切换与更多 |
 | 标题栏/课表重叠 | ✅ | 内容应用 `contentPadding` |
 | 情境栏位置 | ✅ | 移入内容区，避免与标题栏重叠 |
@@ -62,7 +62,7 @@
 | 日视图课程卡 | ✅ | 已改为 COUI `Card` |
 | 课程详情底部面板 | ✅ | `HuiniaoBottomSheet` + `TopTips` + 信息 Card + 操作 Card |
 | 课程编辑器 | ✅ | 标签常驻、16dp 面板边距、COUI Chip/Stepper/`ColorSwatchPicker` |
-| 周次选择弹窗 | ✅ | COUI Chip + TopTips + `DialogButtonBar` |
+| 周次选择弹窗 | ✅ | COUI Chip + 日历图标标记本周 + TopTips + `DialogButtonBar`，不使用圆点标记 |
 | 批量颜色弹窗 | ✅ | 模糊 `HuiniaoDialog` + `ColorSwatchPicker` + `DialogButtonBar` |
 | 删除确认 | ✅ | `ConfirmDialog` + `DialogButtonBar` |
 
@@ -72,8 +72,8 @@
 | --- | --- | --- |
 | 顶栏搜索 | ✅ | `TopAppBarSearchBar` |
 | 分组列表 | ✅ | `PreferenceCategory + Card + CardListGroup` |
-| 课程行 | ✅ | `ArrowPreference` + 色条 |
-| 无课表课程 | ✅ | `ArrowPreference` |
+| 课程行 | ✅ | `BasicComponent` + 色条 + 节次/教室/周次小图标 + COUI 箭头 |
+| 无课表课程 | ✅ | `BasicComponent` + 教师/教学班/周次等小图标 |
 | 添加/撤销按钮 | ✅ | COUI `TextButton` |
 | 空态 | ✅ | `EmptyState` |
 
@@ -201,6 +201,6 @@
 | 单元测试 | ✅ | 142 个测试全部通过 |
 | Lint | ✅ | `:app:lintDebug` 通过 |
 | Debug/Release 构建 | ✅ | `assembleDebug` / `assembleRelease` 通过 |
-| 真机逐页截图检查 | ⬜ | Schedule/Courses/Settings/子页面 |
-| 打包最新版本 | ✅ | `build_release/Huiniao_2.1_coui_20261209_220121.apk`（固定签名） |
-| Push | ⬜ | 用户明确要求后才执行 |
+| 真机逐页截图检查 | ✅ | Schedule/Courses/Settings/子页面/弹窗 |
+| 打包最新版本 | ✅ | `build_release/Huiniao_2.1_coui_20261209_223952.apk`（固定签名） |
+| Push | ✅ | 已推送 GitHub |

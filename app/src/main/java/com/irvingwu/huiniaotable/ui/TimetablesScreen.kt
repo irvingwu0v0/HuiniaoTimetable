@@ -109,7 +109,7 @@ fun TimetablesScreen(state: AppState, onBack: () -> Unit) {
                                         if (isActive) t("正在使用", "In use") else null,
                                         t("${table.courses.size} 门课", "${table.courses.size} classes"),
                                         table.termStart?.let { t("开学 $it", "Starts $it") },
-                                    ).joinToString(" · "),
+                                    ).joinToString(t("、", ", ")),
                                     selected = isActive,
                                     onClick = { TimetableRepository.switchTimetable(table.id) },
                                     endActions = {

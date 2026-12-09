@@ -430,7 +430,7 @@ object TimetableRepository {
                 library = current.library.replace(merged.copy(updatedAt = System.currentTimeMillis())),
                 history = if (active) current.history.record(tr("同步课表", "Sync timetable"), table) else current.history,
                 phase = if (active && merged.courses.isNotEmpty()) Phase.Ready else current.phase,
-            ).withMessage(tr("已同步「${table.name}」：新增 ${diff.added} · 移除 ${diff.removed}", "Synced \"${table.name}\": ${diff.added} added · ${diff.removed} removed"),
+            ).withMessage(tr("已同步「${table.name}」：新增 ${diff.added}，移除 ${diff.removed}", "Synced \"${table.name}\": ${diff.added} added, ${diff.removed} removed"),
                 if (active) MessageAction.Undo else null)
         }
         if (error == null) persist()
