@@ -218,6 +218,7 @@ fun ScheduleTab(state: AppState, onImport: () -> Unit, onOpenTimetables: () -> U
         pending != null -> "pending"
         selection.isNotEmpty() -> "selection"
         state.needsTermStart -> "term"
+        week != state.currentWeek -> "other"
         conflicts.isNotEmpty() -> "conflict"
         else -> "none"
     }
@@ -368,6 +369,12 @@ fun ScheduleTab(state: AppState, onImport: () -> Unit, onOpenTimetables: () -> U
                     text = t("设置开学日期后显示日期和当前周", "Set the term start to show dates and the current week"),
                     actionText = t("设置", "Set"),
                     onAction = { termPicker = true },
+                )
+                "other" -> ContextTip(
+                    icon = if (week < state.currentWeek) AppIcons.Previous else AppIcons.Next,
+                    text = t("正在查看第 $week 周", "Viewing week $week"),
+                    actionText = t("回到本周", "This week"),
+                    onAction = { TimetableRepository.backToCurrentWeek() },
                 )
                 "conflict" -> ContextTip(
                     warning = true,

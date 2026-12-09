@@ -44,7 +44,8 @@
 | 项目 | 状态 | 说明 |
 | --- | --- | --- |
 | 标题栏收起样式 | ✅ | `SmallTopAppBar` + glow |
-| 标题点击切换周次 | ✅ | 粗体「Week N」+ 下箭头（`ClickableSmallTopAppBar`）直接打开周次弹窗，副标题只显示课表名，移除「回到本周」按钮 |
+| 标题点击切换周次 | ✅ | 粗体「Week N」+ 下箭头（`ClickableSmallTopAppBar`）直接打开周次弹窗，副标题只显示课表名 |
+| 非本周提示 | ✅ | 情境栏提示「正在查看第 N 周」，附「回到本周」操作 |
 | 撤销/重做入口 | ✅ | 收进「更多」菜单，顶栏仅保留视图切换与更多 |
 | 标题栏/课表重叠 | ✅ | 内容应用 `contentPadding` |
 | 情境栏位置 | ✅ | 移入内容区，避免与标题栏重叠 |
@@ -202,5 +203,5 @@
 | Lint | ✅ | `:app:lintDebug` 通过 |
 | Debug/Release 构建 | ✅ | `assembleDebug` / `assembleRelease` 通过 |
 | 真机逐页截图检查 | ✅ | Schedule/Courses/Settings/子页面/弹窗 |
-| 打包最新版本 | ✅ | `build_release/Huiniao_2.1_coui_20261209_223952.apk`（固定签名） |
+| 打包最新版本 | ✅ | `build_release/Huiniao_2.1_coui_20261209_225024.apk`（固定签名） |
 | Push | ✅ | 已推送 GitHub |
